@@ -194,7 +194,10 @@ it("allows invite signup with signups closed, then provisions an owner household
 
 it("throttles repeated authentication attempts for the same address", async () => {
   const email = `${randomUUID()}@example.test`;
-  const metadata = new Headers({ "x-forwarded-for": "192.0.2.1" });
+  const groups = randomUUID().replaceAll("-", "").slice(0, 24).match(/.{4}/g);
+  const metadata = new Headers({
+    "x-forwarded-for": `2001:db8:${groups!.join(":")}`,
+  });
   for (let attempt = 0; attempt < 8; attempt++) {
     expect(await allowAuthRequest("login", email, metadata)).toBe(true);
   }

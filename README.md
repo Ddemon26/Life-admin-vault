@@ -27,6 +27,8 @@ Use HTTPS for installations accessed from another device. Supported browsers can
 
 New dates receive reminders 90, 30, and 7 days in advance. Set your local delivery hour and time zone in household settings, where you can also create a private calendar link for upcoming expiries. Each document has its own reminder offsets and on/off switch.
 
+With [email forwarding](docs/inbound-email.md) configured, send copies from your verified address and Life Vault creates a document from each attachment.
+
 ## Development
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development and verification commands.

@@ -17,17 +17,22 @@ export async function allowAuthRequest(
   email: string,
   headers: Headers,
 ) {
+  return allowRequest(action, [
+    [`client:${requestIp(headers) ?? "unknown"}`, 25],
+    [`email:${email}`, 8],
+  ]);
+}
+
+export async function allowRequest(
+  action: string,
+  limits: ReadonlyArray<readonly [identifier: string, limit: number]>,
+) {
   const now = new Date();
   const closesAt = new Date(now.getTime() + windowMs);
-  const client = requestIp(headers) ?? "unknown";
   const database = getDatabase();
   const secret = getRuntimeConfig().AUTH_SECRET;
 
   // Counter updates are atomic across workers and multiple web instances.
-  const limits = [
-    [`client:${client}`, 25],
-    [`email:${email}`, 8],
-  ] as const;
   for (const [identifier, limit] of limits) {
     const key = createHmac("sha256", secret)
       .update(`${action}:${identifier}`)

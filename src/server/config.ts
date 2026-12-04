@@ -12,6 +12,16 @@ const configSchema = z
     AI_BASE_URL: httpUrl.optional(),
     AI_MODEL: z.string().trim().min(1).max(160).optional(),
     AI_API_KEY: z.string().min(1).optional(),
+    INBOUND_EMAIL_DOMAIN: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .max(253)
+      .regex(
+        /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/,
+      )
+      .optional(),
+    INBOUND_WEBHOOK_SECRET: z.string().min(32).optional(),
     SIGNUPS_ENABLED: z
       .enum(["true", "false"])
       .default("true")
@@ -34,6 +44,20 @@ const configSchema = z
     ]),
   )
   .superRefine((config, context) => {
+    if (
+      Boolean(config.INBOUND_EMAIL_DOMAIN) !==
+      Boolean(config.INBOUND_WEBHOOK_SECRET)
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: [
+          config.INBOUND_EMAIL_DOMAIN
+            ? "INBOUND_WEBHOOK_SECRET"
+            : "INBOUND_EMAIL_DOMAIN",
+        ],
+        message: "Missing inbound configuration",
+      });
+    }
     if (config.AI_BASE_URL && !config.AI_MODEL)
       context.addIssue({
         code: "custom",

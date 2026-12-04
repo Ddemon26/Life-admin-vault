@@ -266,4 +266,16 @@ export const messages = {
     digestEntry: (title: string, label: string, date: string) =>
       `${title}\n${label} ${date}`,
   },
+  inbound: {
+    title: "Forward to Life Vault",
+    description:
+      "Send attachments to this address from a verified owner or adult account. Each attachment becomes a document.",
+    address: "Forwarding address",
+    replace: "Replace forwarding address",
+    replaced: "Forwarding address replaced.",
+    unavailable: "Email forwarding is unavailable.",
+    untitled: "Forwarded document",
+    attachmentTitle: (subject: string, number: number) =>
+      `${subject.slice(0, 190)} (${number})`,
+  },
 };

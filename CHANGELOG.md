@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added signed email forwarding from verified household owners and adults, with one document per attachment and replaceable addresses.
 - Added configurable reminders for key dates, a local-time email digest, and renewal links that reschedule future reminders.
 - Added revocable iCalendar subscriptions for upcoming household expiries.
 - Added OCR for photos and scanned PDFs, rule-based metadata suggestions, and a review screen that identifies each suggestion's source.

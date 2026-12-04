@@ -13,10 +13,11 @@ import {
   extractedFields,
   files,
   households,
+  inboundMessages,
   people,
 } from "../db/schema";
 import { lockMembership, writeRoles } from "../households/access";
-import { getQueueProducer, queueExtraction } from "../jobs/queue";
+import { getQueueProducer, queueExtraction, queueInbound } from "../jobs/queue";
 import { syncReminders, type ReminderSettings } from "../reminders/schedule";
 import { getStorage } from "../storage";
 import { encryptFile } from "../storage/encryption";
@@ -46,77 +47,127 @@ export async function uploadDocument(
   title: string,
   pages: File[],
 ) {
-  const { householdId, userId } = change;
-  if (pages.length < 1 || pages.length > maxFilesPerUpload)
-    throw new InvalidUpload("fileCount");
+  const [documentId] = await persistUploads(change, [{ title, pages }]);
+  return documentId;
+}
 
-  const uploadedKeys: string[] = [];
-  const documentId = randomUUID();
+type Incoming = { token: string; messageKey: string };
+type Upload = { title: string; pages: File[] };
+
+export async function uploadInboundDocuments(
+  change: Change,
+  attachments: Upload[],
+  incoming: Incoming,
+) {
+  return persistUploads(change, attachments, incoming);
+}
+
+async function persistUploads(
+  change: Change,
+  uploads: Upload[],
+  incoming?: Incoming,
+) {
+  const { householdId, userId } = change;
+  for (const { pages } of uploads) {
+    if (pages.length < 1 || pages.length > maxFilesPerUpload)
+      throw new InvalidUpload("fileCount");
+  }
+
+  const objects: { storageKey: string; documentId: string }[] = [];
+  const planned = uploads.map((input) => ({
+    ...input,
+    documentId: randomUUID(),
+  }));
+  const documentIds = planned.map(({ documentId }) => documentId);
   const database = getDatabase();
   const storage = getStorage();
   const boss = await getQueueProducer();
 
   try {
-    await database.transaction(async (transaction) => {
+    return await database.transaction(async (transaction) => {
       await lockMembership(transaction, householdId, userId, writeRoles);
       const [household] = await transaction
-        .select({ wrappedKey: households.wrappedDataKey })
+        .select({
+          wrappedKey: households.wrappedDataKey,
+          token: households.inboundToken,
+        })
         .from(households)
-        .where(eq(households.id, householdId));
-      await transaction
-        .insert(documents)
-        .values({ id: documentId, householdId, title });
-      for (const [position, page] of pages.entries()) {
-        if (page.size === 0 || page.size > maxFileSize)
-          throw new InvalidUpload("fileSize");
-        const bytes = Buffer.from(await page.arrayBuffer());
-        const mimeType = await sniffDocumentType(bytes);
-        const storageKey = randomUUID();
-        const ciphertext = encryptFile(bytes, {
-          wrappedKey: household.wrappedKey,
-          householdId,
-          storageKey,
-        });
-        uploadedKeys.push(storageKey);
-        await storage.put(storageKey, ciphertext);
-        await transaction.insert(files).values({
-          householdId,
-          documentId,
-          storageKey,
-          mimeType,
-          position,
-          pageCount: mimeType === "application/pdf" ? null : 1,
-          sizeBytes: bytes.length,
-          sha256: createHash("sha256").update(bytes).digest("hex"),
-        });
+        .where(eq(households.id, householdId))
+        .for("share");
+      let messageId: string | undefined;
+      if (incoming) {
+        if (household.token !== incoming.token) throw new DocumentUnavailable();
+        const [message] = await transaction
+          .insert(inboundMessages)
+          .values({ householdId, messageKey: incoming.messageKey, documentIds })
+          .onConflictDoNothing({
+            target: [inboundMessages.householdId, inboundMessages.messageKey],
+          })
+          .returning({ id: inboundMessages.id });
+        if (!message) return [];
+        messageId = message.id;
       }
-      await audit(transaction, change, documentId, "document.uploaded");
-      await queueExtraction(boss, transaction, { householdId, documentId });
+      for (const { documentId, title, pages } of planned) {
+        await transaction
+          .insert(documents)
+          .values({ id: documentId, householdId, title });
+        for (const [position, page] of pages.entries()) {
+          if (page.size === 0 || page.size > maxFileSize)
+            throw new InvalidUpload("fileSize");
+          const bytes = Buffer.from(await page.arrayBuffer());
+          const mimeType = await sniffDocumentType(bytes);
+          const storageKey = randomUUID();
+          const ciphertext = encryptFile(bytes, {
+            wrappedKey: household.wrappedKey,
+            householdId,
+            storageKey,
+          });
+          objects.push({ storageKey, documentId });
+          await storage.put(storageKey, ciphertext);
+          await transaction.insert(files).values({
+            householdId,
+            documentId,
+            storageKey,
+            mimeType,
+            position,
+            pageCount: mimeType === "application/pdf" ? null : 1,
+            sizeBytes: bytes.length,
+            sha256: createHash("sha256").update(bytes).digest("hex"),
+          });
+        }
+        await audit(transaction, change, documentId, "document.uploaded");
+        if (!incoming)
+          await queueExtraction(boss, transaction, { householdId, documentId });
+      }
+      if (messageId)
+        await queueInbound(boss, transaction, { householdId, messageId });
+      return documentIds;
     });
   } catch (error) {
     // A disconnected client can leave COMMIT's result unknown. Keep any object referenced by PostgreSQL.
-    if (uploadedKeys.length) {
+    if (objects.length) {
       try {
-        const [persisted] = await database
+        const rows = await database
           .select({ id: documents.id })
           .from(documents)
           .where(
             and(
               eq(documents.householdId, householdId),
-              eq(documents.id, documentId),
+              inArray(documents.id, documentIds),
             ),
           );
-        if (!persisted)
-          await Promise.allSettled(
-            uploadedKeys.map((key) => storage.delete(key)),
-          );
+        const persisted = new Set(rows.map(({ id }) => id));
+        await Promise.allSettled(
+          objects
+            .filter(({ documentId }) => !persisted.has(documentId))
+            .map(({ storageKey }) => storage.delete(storageKey)),
+        );
       } catch {
         console.error("An upload rollback could not be verified.");
       }
     }
     throw error;
   }
-  return documentId;
 }
 
 export async function editDocument(

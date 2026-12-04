@@ -36,6 +36,13 @@
       "when": 1796396399782,
       "tag": "0004_reminders_and_calendars",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796396916849,
+      "tag": "0005_email_forwarding",
+      "breakpoints": true
     }
   ]
 }

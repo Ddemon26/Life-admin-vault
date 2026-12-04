@@ -73,6 +73,8 @@ jobs:
           STORAGE_PATH=/app/storage
           SMTP_URL=smtp://mailpit:1025
           EMAIL_FROM=vault@example.test
+          INBOUND_EMAIL_DOMAIN=inbox.example.test
+          INBOUND_WEBHOOK_SECRET=ci-only-inbound-webhook-secret-123456789
           EOF
       - run: docker compose up --build --wait --wait-timeout 120
       - name: Start the test SMTP inbox
@@ -81,6 +83,7 @@ jobs:
       - run: npm run test:e2e
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:3000
+          TEST_INBOUND_SECRET: ci-only-inbound-webhook-secret-123456789
       - name: Container logs
         if: failure()
         run: docker compose logs --no-color

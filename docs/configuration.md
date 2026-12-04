@@ -22,11 +22,12 @@ The worker checks for due reminders hourly. Email digests default to 09:00 UTC. 
 
 AI extraction is optional. Set `AI_BASE_URL` to the OpenAI-compatible base URL, including the `/v1` path when your provider uses it, and set `AI_MODEL` to an available model. Set `AI_API_KEY` only if your provider requires it. The app sends extracted text to that endpoint and shows its host and model in settings and at upload. OCR and rules run locally with AI off. Automatic extraction reads up to 200 PDF pages per file and budgets about 90 seconds per document for OCR. Fields stay editable if a file cannot be read or the provider is unavailable.
 
-The following settings are reserved for upcoming milestones.
+Set `INBOUND_EMAIL_DOMAIN` and `INBOUND_WEBHOOK_SECRET` together to enable [email forwarding](inbound-email.md).
 
-| Variable                                                                                                                     | Used for                                                                               |
-| ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `INBOUND_EMAIL_DOMAIN`, `INBOUND_WEBHOOK_SECRET`                                                                             | Optional forwarded mail domain and signing secret. Set both to enable forwarded email. |
-| `BILLING_ENABLED`                                                                                                            | Optional Stripe billing. Defaults to `false`.                                          |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`                                                                                 | Stripe credentials, required with billing enabled.                                     |
-| `STRIPE_PRICE_PERSONAL_MONTHLY`, `STRIPE_PRICE_PERSONAL_YEARLY`, `STRIPE_PRICE_FAMILY_MONTHLY`, `STRIPE_PRICE_FAMILY_YEARLY` | Stripe price identifiers, required with billing enabled.                               |
+The following settings are reserved for hosted billing.
+
+| Variable                                                                                                                     | Used for                                                 |
+| ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `BILLING_ENABLED`                                                                                                            | Optional Stripe billing. Defaults to `false`.            |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`                                                                                 | Stripe credentials, required with billing enabled.       |
+| `STRIPE_PRICE_PERSONAL_MONTHLY`, `STRIPE_PRICE_PERSONAL_YEARLY`, `STRIPE_PRICE_FAMILY_MONTHLY`, `STRIPE_PRICE_FAMILY_YEARLY` | Stripe price identifiers, required with billing enabled. |

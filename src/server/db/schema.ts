@@ -112,7 +112,10 @@ export const households = pgTable("households", {
   name: text("name").notNull(),
   plan: text("plan").notNull().default("self_hosted"),
   wrappedDataKey: text("wrapped_data_key").notNull(),
-  inboundToken: text("inbound_token").unique(),
+  inboundToken: text("inbound_token")
+    .notNull()
+    .unique()
+    .default(sql`replace(gen_random_uuid()::text, '-', '')`),
   primaryUserId: uuid("primary_user_id")
     .unique()
     .references(() => users.id, { onDelete: "set null" }),
@@ -413,4 +416,19 @@ export const calendarFeeds = pgTable(
     }).onDelete("cascade"),
     unique().on(table.householdId, table.userId),
   ],
+);
+
+export const inboundMessages = pgTable(
+  "inbound_messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    messageKey: text("message_key").notNull(),
+    documentIds: uuid("document_ids").array().notNull(),
+    queuedAt: timestamp("queued_at", { withTimezone: true }),
+    ...timestamps(),
+  },
+  (table) => [unique().on(table.householdId, table.messageKey)],
 );

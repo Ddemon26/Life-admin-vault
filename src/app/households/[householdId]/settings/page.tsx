@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AiNotice } from "@/components/ai-notice";
+import { ForwardingSettings } from "@/components/forwarding-settings";
 import {
   CalendarPanel,
   ReminderPreferencePanel,
@@ -8,6 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { messages } from "@/messages/en";
 import { getRuntimeConfig } from "@/server/config";
 import { requireHousehold } from "@/server/households/page-access";
+import { getInboundToken } from "@/server/inbound/access";
 import { getCalendarToken } from "@/server/reminders/calendar";
 import { getReminderPreferences } from "@/server/reminders/schedule";
 
@@ -17,6 +19,10 @@ export default async function Settings({
   const { householdId } = await params;
   const { actor, household } = await requireHousehold(householdId);
   const config = getRuntimeConfig();
+  const forwardingToken =
+    config.INBOUND_EMAIL_DOMAIN && household.role !== "viewer"
+      ? await getInboundToken(householdId, actor.userId)
+      : null;
   const [token, preferences] = await Promise.all([
     getCalendarToken(householdId, actor.userId),
     getReminderPreferences(actor.userId),
@@ -44,6 +50,13 @@ export default async function Settings({
         preferences={preferences}
       />
       <CalendarPanel householdId={householdId} url={feed} />
+      {forwardingToken && (
+        <ForwardingSettings
+          householdId={householdId}
+          address={`${forwardingToken}@${config.INBOUND_EMAIL_DOMAIN}`}
+          canReplace={household.role === "owner"}
+        />
+      )}
       <section
         className="mt-7 space-y-3"
         aria-labelledby="integrations-heading"
