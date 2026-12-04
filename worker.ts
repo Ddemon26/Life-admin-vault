@@ -1,12 +1,20 @@
-import { PgBoss } from "pg-boss";
-import { getRuntimeConfig } from "./src/server/config";
+import {
+  indexDocument,
+  purgeDeletedDocuments,
+} from "./src/server/jobs/documents";
+import {
+  extractQueue,
+  purgeQueue,
+  startBoss,
+  type ExtractJob,
+} from "./src/server/jobs/queue";
 
-const boss = new PgBoss({ connectionString: getRuntimeConfig().DATABASE_URL });
-boss.on("error", () =>
-  console.error("The background worker reported an error."),
+const boss = await startBoss(true);
+await boss.work<ExtractJob>(extractQueue, async ([job]) =>
+  indexDocument(job.data),
 );
-
-await boss.start();
+await boss.work(purgeQueue, purgeDeletedDocuments);
+await boss.schedule(purgeQueue, "17 2 * * *");
 console.info("Background worker ready.");
 
 function stop() {

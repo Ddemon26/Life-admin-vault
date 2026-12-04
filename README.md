@@ -1,6 +1,6 @@
 # Life Vault
 
-Life Vault is a self-hosted household document vault. Create an account to set up your household, invite members, and add profiles for the people in your vault. See [CHANGELOG.md](CHANGELOG.md) for implemented features.
+Life Vault is a self-hosted household document vault. Upload PDFs and photos, search their text, and organize documents by person and category. See [CHANGELOG.md](CHANGELOG.md) for implemented features.
 
 ## Run with Docker Compose
 
@@ -22,6 +22,8 @@ Life Vault is a self-hosted household document vault. Create an account to set u
 6. Open [Life Vault](http://localhost:3000), create your account, and verify your email address. Visit `/status` to check the database and storage. When both are available, `/api/health` returns HTTP 200.
 
 The `app` service runs the web server and a pg-boss worker. The `db` service runs PostgreSQL. Docker volumes persist the database and files. See the [configuration reference](docs/configuration.md) for the environment variables.
+
+Use HTTPS for installations accessed from another device. Supported browsers can install Life Vault from their browser menu on HTTPS or loopback. Documents require a connection to your vault server.
 
 ## Development
 

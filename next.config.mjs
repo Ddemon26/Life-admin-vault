@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const config = {
   poweredByHeader: false,
+  experimental: { serverActions: { bodySizeLimit: "145mb" } },
+  serverExternalPackages: ["heic-convert", "pdfjs-dist"],
   async headers() {
     return [
       {

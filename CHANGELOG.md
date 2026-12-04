@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added encrypted PDF and photo uploads, document browsing and filters, previews, authenticated downloads, and document editing.
+- Added PDF text indexing, a household dashboard, and a 30-day purge for soft-deleted documents.
+- Added an installable PWA with an offline screen.
 - Added email and password accounts, email verification, magic links, password reset, and PostgreSQL sessions.
 - Added household ownership, email invitations, member roles, people profiles, and an audit log for membership changes.
 - Added a public signup setting that preserves invite-only account creation.

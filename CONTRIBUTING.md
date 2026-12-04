@@ -9,6 +9,8 @@ npm run dev
 
 Run the background worker in a separate terminal with `npm run worker`. For schema changes, run `npm run db:generate` and include the resulting migration and metadata. Keep user-facing strings in `src/messages/en.ts`.
 
+PDF previews use Poppler's `pdftoppm` command, which the Docker image includes. Install Poppler on your development machine if you run the app directly and want to test PDF previews.
+
 ## Verification
 
 ```sh

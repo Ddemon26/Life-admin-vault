@@ -1,11 +1,11 @@
 import { sql } from "drizzle-orm";
 import { getDatabase } from "./db/client";
-import { checkStorage } from "./storage/health";
+import { getStorage } from "./storage";
 
 async function runHealthChecks() {
   const [database, storage] = await Promise.allSettled([
     Promise.resolve().then(() => getDatabase().execute(sql`select 1`)),
-    checkStorage(),
+    Promise.resolve().then(() => getStorage().check()),
   ]);
 
   const checks = {

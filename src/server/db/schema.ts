@@ -1,6 +1,8 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  customType,
+  date,
   foreignKey,
   index,
   integer,
@@ -12,6 +14,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { categories, documentStatuses } from "../../lib/documents";
 
 function timestamps() {
   return {
@@ -202,5 +205,79 @@ export const auditLog = pgTable(
       table.householdId,
       table.createdAt,
     ),
+  ],
+);
+
+const tsvector = customType<{ data: string }>({ dataType: () => "tsvector" });
+export const documentCategory = pgEnum("document_category", categories);
+export const documentStatus = pgEnum("document_status", documentStatuses);
+
+export const documents = pgTable(
+  "documents",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    personId: uuid("person_id"),
+    title: text("title").notNull(),
+    category: documentCategory("category").notNull().default("other"),
+    issuer: text("issuer"),
+    referenceLast4: text("reference_last4"),
+    issueDate: date("issue_date", { mode: "string" }),
+    expiryDate: date("expiry_date", { mode: "string" }),
+    renewalDate: date("renewal_date", { mode: "string" }),
+    notes: text("notes").notNull().default(""),
+    status: documentStatus("status").notNull().default("processing"),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    searchVector: tsvector("search_vector").generatedAlwaysAs(
+      sql`to_tsvector('simple', title || ' ' || notes)`,
+    ),
+    ...timestamps(),
+  },
+  (table) => [
+    unique().on(table.householdId, table.id),
+    foreignKey({
+      columns: [table.householdId, table.personId],
+      foreignColumns: [people.householdId, people.id],
+    }),
+    index("documents_household_created_idx")
+      .on(table.householdId, table.createdAt)
+      .where(sql`${table.deletedAt} is null`),
+    index("documents_household_expiry_idx")
+      .on(table.householdId, table.expiryDate)
+      .where(sql`${table.deletedAt} is null`),
+    index("documents_deleted_idx")
+      .on(table.deletedAt)
+      .where(sql`${table.deletedAt} is not null`),
+    index("documents_search_idx").using("gin", table.searchVector),
+  ],
+);
+
+export const files = pgTable(
+  "files",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    householdId: uuid("household_id").notNull(),
+    documentId: uuid("document_id").notNull(),
+    storageKey: uuid("storage_key").notNull().unique(),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    sha256: text("sha256").notNull(),
+    position: integer("position").notNull(),
+    pageCount: integer("page_count"),
+    textContent: text("text_content"),
+    searchVector: tsvector("search_vector").generatedAlwaysAs(
+      sql`to_tsvector('simple', coalesce(text_content, ''))`,
+    ),
+    ...timestamps(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.householdId, table.documentId],
+      foreignColumns: [documents.householdId, documents.id],
+    }).onDelete("cascade"),
+    unique().on(table.householdId, table.documentId, table.position),
+    index("files_search_idx").using("gin", table.searchVector),
   ],
 );

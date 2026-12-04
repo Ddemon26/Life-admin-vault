@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
+import { DocumentDashboard } from "@/components/document-dashboard";
 import {
   InviteForm,
   MembershipForms,
@@ -31,6 +32,10 @@ export default async function Household({
         {household.name}
       </h1>
       <p className="mt-2 text-muted-foreground">{text.roles[household.role]}</p>
+      <DocumentDashboard
+        actor={{ householdId, userId: session.user.id }}
+        canWrite={canWrite}
+      />
       <section className="mt-8 space-y-4" aria-labelledby="people-heading">
         <h2 id="people-heading" className="text-xl font-semibold">
           {text.people}
