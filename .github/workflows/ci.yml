@@ -47,6 +47,8 @@ jobs:
   docker:
     name: Docker build and browser tests
     runs-on: ubuntu-latest
+    env:
+      COMPOSE_PROJECT_NAME: life-vault-ci
     steps:
       - uses: actions/checkout@v7
         with:
@@ -67,10 +69,12 @@ jobs:
           ENCRYPTION_KEY=0000000000000000000000000000000000000000000000000000000000000000
           STORAGE_DRIVER=local
           STORAGE_PATH=/app/storage
-          SMTP_URL=smtp://localhost:1025
+          SMTP_URL=smtp://mailpit:1025
           EMAIL_FROM=vault@example.test
           EOF
       - run: docker compose up --build --wait --wait-timeout 120
+      - name: Start the test SMTP inbox
+        run: docker run --detach --name mailpit --network life-vault-ci_default --publish 127.0.0.1:8025:8025 axllent/mailpit:v1.27.4
       - run: curl --fail --silent --show-error http://127.0.0.1:3000/api/health
       - run: npm run test:e2e
         env:
@@ -86,4 +90,6 @@ jobs:
           if-no-files-found: ignore
       - name: Stop test instance
         if: always()
-        run: docker compose down --volumes
+        run: |
+          docker rm --force mailpit || true
+          docker compose down --volumes

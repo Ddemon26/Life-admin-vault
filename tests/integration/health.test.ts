@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import journal from "@/server/db/migrations/meta/_journal.json";
 import { Pool } from "pg";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 
@@ -55,7 +56,7 @@ it("applies the household migration once and checks both dependencies", async ()
     const migrations = await pool.query(
       "select count(*) from drizzle.__drizzle_migrations",
     );
-    expect(migrations.rows[0].count).toBe("1");
+    expect(migrations.rows[0].count).toBe(String(journal.entries.length));
   } finally {
     await pool.end();
   }

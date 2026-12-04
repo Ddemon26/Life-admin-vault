@@ -11,7 +11,7 @@ test("reports readiness and shows the instance status at both viewport widths", 
     checks: { database: "ok", storage: "ok" },
   });
 
-  const response = await page.goto("/");
+  const response = await page.goto("/status");
   expect(response?.headers()["content-security-policy"]).toContain(
     "frame-ancestors 'none'",
   );

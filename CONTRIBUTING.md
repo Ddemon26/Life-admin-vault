@@ -23,4 +23,6 @@ npm run test:e2e
 
 Set `TEST_DATABASE_URL` to a dedicated empty PostgreSQL database before running integration tests. They apply the repository's migrations. Set `PLAYWRIGHT_BASE_URL` to a running test instance to use it for browser tests. By default, Playwright starts the development server using your local configuration.
 
-Keep each pull request scoped to one milestone. Include updates to `CHANGELOG.md` and affected docs, tests for the new behavior, and a summary of implementation decisions and open questions.
+For auth browser tests, run a disposable Mailpit inbox and point the test app's `SMTP_URL` at it. For local development, publish ports 1025 and 8025 to `127.0.0.1` and use `smtp://127.0.0.1:1025`. Set `MAILPIT_URL` when the test inbox uses a different HTTP address. CI connects Mailpit to the test Compose network.
+
+Keep each milestone commit scoped to its work. Include updates to `CHANGELOG.md` and affected docs, plus tests for the new behavior.

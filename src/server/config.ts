@@ -9,6 +9,10 @@ const configSchema = z
     ENCRYPTION_KEY: z.string().regex(/^[a-f0-9]{64}$/i),
     SMTP_URL: z.url({ protocol: /^smtps?$/ }),
     EMAIL_FROM: z.email(),
+    SIGNUPS_ENABLED: z
+      .enum(["true", "false"])
+      .default("true")
+      .transform((value) => value === "true"),
   })
   .and(
     z.discriminatedUnion("STORAGE_DRIVER", [

@@ -23,3 +23,6 @@ function connect() {
 export function getDatabase() {
   return (database ??= connect());
 }
+
+export type Database = ReturnType<typeof getDatabase>;
+export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];

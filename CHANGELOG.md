@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added email and password accounts, email verification, magic links, password reset, and PostgreSQL sessions.
+- Added household ownership, email invitations, member roles, people profiles, and an audit log for membership changes.
+- Added a public signup setting that preserves invite-only account creation.
 - Scaffolded Life Vault with Next.js, strict TypeScript, Tailwind CSS, and a shadcn/ui status page.
 - Added the first PostgreSQL migration and a two-service Docker Compose installation with a web server and pg-boss worker.
 - Added a health endpoint that checks PostgreSQL and local or S3-compatible storage.

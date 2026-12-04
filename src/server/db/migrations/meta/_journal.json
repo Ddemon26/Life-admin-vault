@@ -8,6 +8,13 @@
       "when": 1796348685850,
       "tag": "0000_scaffold",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796349856432,
+      "tag": "0001_accounts_and_households",
+      "breakpoints": true
     }
   ]
 }

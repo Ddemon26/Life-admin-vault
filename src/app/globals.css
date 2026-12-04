@@ -48,3 +48,25 @@
     @apply outline-2 outline-offset-4 outline-ring;
   }
 }
+
+@layer components {
+  .form-field {
+    @apply flex min-w-0 flex-col gap-1.5 text-sm font-medium;
+  }
+
+  .form-field :is(input, select) {
+    @apply h-11 w-full rounded-lg border border-[#868fa3] bg-card px-3 text-base text-foreground;
+  }
+
+  .primary-button {
+    @apply inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:brightness-125 disabled:cursor-wait disabled:opacity-70;
+  }
+
+  .secondary-button {
+    @apply inline-flex min-h-11 items-center justify-center rounded-lg border border-[#868fa3] bg-card px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted disabled:cursor-wait disabled:opacity-70;
+  }
+
+  .text-link {
+    @apply font-medium text-primary underline decoration-1 underline-offset-4 hover:decoration-2;
+  }
+}

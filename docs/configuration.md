@@ -16,11 +16,12 @@ Copy `.env.example` to `.env` for Docker Compose. Restart the app when changing 
 | `SMTP_URL`, `EMAIL_FROM`                                                  | SMTP connection string and sender email address.                                                                                         |
 | `NEXT_TELEMETRY_DISABLED`                                                 | Keep set to `1` for local development. Docker and CI set it themselves.                                                                  |
 
+`SIGNUPS_ENABLED` defaults to `true`. When set to `false`, new accounts require a valid invitation for their email address.
+
 The following settings are reserved for upcoming milestones.
 
 | Variable                                                                                                                     | Used for                                                                               |
 | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `SIGNUPS_ENABLED`                                                                                                            | Allow public signup. Defaults to `true`.                                               |
 | `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`                                                                                      | Optional OpenAI-compatible extraction provider. Omit `AI_BASE_URL` to disable AI.      |
 | `INBOUND_EMAIL_DOMAIN`, `INBOUND_WEBHOOK_SECRET`                                                                             | Optional forwarded mail domain and signing secret. Set both to enable forwarded email. |
 | `BILLING_ENABLED`                                                                                                            | Optional Stripe billing. Defaults to `false`.                                          |
