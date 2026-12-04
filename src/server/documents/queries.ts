@@ -179,6 +179,8 @@ export async function getDocumentDetails(
         issueDate: documents.issueDate,
         renewalDate: documents.renewalDate,
         notes: documents.notes,
+        remindersEnabled: documents.remindersEnabled,
+        reminderOffsets: documents.reminderOffsets,
       })
       .from(documents)
       .where(documentWhere(actor.householdId, documentId));

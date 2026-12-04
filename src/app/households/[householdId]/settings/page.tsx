@@ -1,16 +1,29 @@
 import Link from "next/link";
 import { AiNotice } from "@/components/ai-notice";
+import {
+  CalendarPanel,
+  ReminderPreferencePanel,
+} from "@/components/reminder-settings";
 import { Card, CardContent } from "@/components/ui/card";
 import { messages } from "@/messages/en";
 import { getRuntimeConfig } from "@/server/config";
 import { requireHousehold } from "@/server/households/page-access";
+import { getCalendarToken } from "@/server/reminders/calendar";
+import { getReminderPreferences } from "@/server/reminders/schedule";
 
 export default async function Settings({
   params,
 }: PageProps<"/households/[householdId]/settings">) {
   const { householdId } = await params;
-  const { household } = await requireHousehold(householdId);
+  const { actor, household } = await requireHousehold(householdId);
   const config = getRuntimeConfig();
+  const [token, preferences] = await Promise.all([
+    getCalendarToken(householdId, actor.userId),
+    getReminderPreferences(actor.userId),
+  ]);
+  const feed = token
+    ? new URL(`/api/calendar/${token}`, config.APP_URL).href
+    : null;
   const text = messages.settings;
   const integrations = [
     [text.email, true],
@@ -26,6 +39,11 @@ export default async function Settings({
       <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
         {messages.navigation.settings}
       </h1>
+      <ReminderPreferencePanel
+        householdId={householdId}
+        preferences={preferences}
+      />
+      <CalendarPanel householdId={householdId} url={feed} />
       <section
         className="mt-7 space-y-3"
         aria-labelledby="integrations-heading"

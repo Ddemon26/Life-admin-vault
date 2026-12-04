@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { AuthForm, EmailField, PasswordField } from "@/components/auth-form";
 import { messages } from "@/messages/en";
+import { reminderReturnPath } from "@/lib/reminders";
 import { signIn } from "@/server/auth/actions";
 import { getSession } from "@/server/auth/auth";
 import { getRuntimeConfig } from "@/server/config";
@@ -11,9 +12,10 @@ import { inviteToken } from "@/server/households/queries";
 export default async function Login({ searchParams }: PageProps<"/login">) {
   const params = await searchParams;
   const invite = inviteToken.safeParse(params.invite).data;
+  const returnTo = reminderReturnPath.safeParse(params.returnTo).data;
   const session = await getSession();
   if (session?.user.emailVerified)
-    redirect(invite ? `/invite/${invite}` : "/households");
+    redirect(invite ? `/invite/${invite}` : (returnTo ?? "/households"));
   const suffix = invite ? `?invite=${invite}` : "";
   const { auth } = messages;
   const notice =
@@ -36,7 +38,10 @@ export default async function Login({ searchParams }: PageProps<"/login">) {
               {auth.signup}
             </Link>
           )}
-          <Link className="text-link" href={`/account-link${suffix}`}>
+          <Link
+            className="text-link"
+            href={`/account-link${suffix || (returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : "")}`}
+          >
             {auth.emailLink}
           </Link>
           <Link
@@ -58,6 +63,7 @@ export default async function Login({ searchParams }: PageProps<"/login">) {
       )}
       <ActionForm action={signIn} label={auth.login}>
         {invite && <input type="hidden" name="invite" value={invite} />}
+        {returnTo && <input type="hidden" name="returnTo" value={returnTo} />}
         <EmailField />
         <PasswordField />
       </ActionForm>

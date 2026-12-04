@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { emailAddress, type FormState } from "@/lib/forms";
 import { messages } from "@/messages/en";
+import { reminderReturnPath } from "@/lib/reminders";
 import { getRuntimeConfig } from "../config";
 import { getDatabase } from "../db/client";
 import { users } from "../db/schema";
@@ -33,8 +34,9 @@ function readInvite(data: FormData) {
   return token.success ? token.data : undefined;
 }
 
-function landingPath(token: string | undefined) {
-  return token ? `/invite/${token}` : "/households";
+function landingPath(token: string | undefined, data: FormData) {
+  const returnTo = reminderReturnPath.safeParse(data.get("returnTo")).data;
+  return token ? `/invite/${token}` : (returnTo ?? "/households");
 }
 
 function loginPath(
@@ -101,7 +103,7 @@ export async function signIn(
   } catch {
     return { error: text.accessError };
   }
-  redirect(landingPath(readInvite(data)));
+  redirect(landingPath(readInvite(data), data));
 }
 
 export async function signOut() {
@@ -140,7 +142,7 @@ export async function sendAccountLink(
         await auth.api.signInMagicLink({
           body: {
             email,
-            callbackURL: landingPath(token),
+            callbackURL: landingPath(token, data),
             errorCallbackURL: "/login?notice=expired",
           },
           headers: metadata,

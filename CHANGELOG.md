@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added configurable reminders for key dates, a local-time email digest, and renewal links that reschedule future reminders.
+- Added revocable iCalendar subscriptions for upcoming household expiries.
 - Added OCR for photos and scanned PDFs, rule-based metadata suggestions, and a review screen that identifies each suggestion's source.
 - Added optional AI extraction through an OpenAI-compatible endpoint and a settings notice for enabled services.
 - Added encrypted PDF and photo uploads, document browsing and filters, previews, authenticated downloads, and document editing.

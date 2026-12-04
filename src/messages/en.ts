@@ -227,4 +227,43 @@ export const messages = {
     aiNotice: (provider: string, model: string) =>
       `AI extraction is on. Text extracted from new documents is sent to ${provider} using ${model}.`,
   },
+  reminders: {
+    title: "Reminders",
+    documentDescription:
+      "Choose how many days before each key date to send a reminder.",
+    enabled: "Send reminders for this document",
+    offsets: "Days before each date",
+    offsetHint:
+      "Enter up to ten numbers separated by commas. Example 90, 30, 7.",
+    save: "Save reminders",
+    preferences: "Email reminders",
+    preferenceDescription:
+      "These preferences apply to all households you belong to.",
+    emailEnabled: "Send an email digest",
+    digestHour: "Local delivery hour",
+    timezone: "Time zone",
+    timezoneHint: "Use an IANA time zone such as America/Vancouver or UTC.",
+    savePreferences: "Save email preferences",
+    calendarTitle: "Private calendar",
+    calendarDescription:
+      "Subscribe in your calendar app to see upcoming expiries. Anyone with the link can read the feed.",
+    calendarLink: "Private calendar URL",
+    generateCalendar: "Create calendar link",
+    rotateCalendar: "Replace calendar link",
+    revokeCalendar: "Revoke calendar link",
+    expiryTitle: (title: string) => `${title} expires`,
+    renewLink: "Mark renewed",
+    renewTitle: "Enter the new date",
+    renewSubmit: "Save new date",
+    cancel: "Cancel",
+    dateFields: {
+      issueDate: "Issue date",
+      expiryDate: "Expiry date",
+      renewalDate: "Renewal date",
+    },
+    digestSubject: "Your Life Vault reminders",
+    digestIntro: "Here are the documents with upcoming dates in your vault.",
+    digestEntry: (title: string, label: string, date: string) =>
+      `${title}\n${label} ${date}`,
+  },
 };

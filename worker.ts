@@ -5,9 +5,11 @@ import {
 import {
   extractQueue,
   purgeQueue,
+  reminderQueue,
   startBoss,
   type ExtractJob,
 } from "./src/server/jobs/queue";
+import { sendDueReminders } from "./src/server/reminders/digest";
 
 const boss = await startBoss(true);
 await boss.work<ExtractJob>(extractQueue, async ([job]) =>
@@ -15,6 +17,8 @@ await boss.work<ExtractJob>(extractQueue, async ([job]) =>
 );
 await boss.work(purgeQueue, purgeDeletedDocuments);
 await boss.schedule(purgeQueue, "17 2 * * *");
+await boss.work(reminderQueue, () => sendDueReminders());
+await boss.schedule(reminderQueue, "0 * * * *");
 console.info("Background worker ready.");
 
 function stop() {

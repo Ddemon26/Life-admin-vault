@@ -61,6 +61,7 @@
     "drizzle-kit": "0.31.11",
     "eslint": "9.39.5",
     "eslint-config-next": "16.5.0",
+    "ical.js": "2.2.1",
     "prettier": "3.10.2",
     "tailwindcss": "4.3.5",
     "typescript": "5.9.3",

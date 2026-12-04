@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { documentFields } from "@/lib/documents";
 import type { FormState } from "@/lib/forms";
+import { keyDateFields, reminderDate, reminderOffsets } from "@/lib/reminders";
 import { messages } from "@/messages/en";
 import { getSession } from "../auth/auth";
 import { requestIp } from "../auth/rate-limit";
@@ -14,11 +15,64 @@ import {
   changeDocumentState,
   DocumentUnavailable,
   editDocument,
+  updateDocumentReminders,
   uploadDocument,
 } from "./mutations";
 import { InvalidUpload } from "./validation";
 
 const documentIds = z.object({ householdId: z.uuid(), documentId: z.uuid() });
+
+export async function saveDocumentReminders(
+  _previous: FormState,
+  data: FormData,
+): Promise<FormState> {
+  const ids = documentIds.safeParse(Object.fromEntries(data));
+  const raw = data.get("offsets");
+  if (!ids.success || typeof raw !== "string" || raw.length > 80)
+    return { error: messages.common.invalid };
+  const offsets = reminderOffsets.safeParse(
+    raw
+      .split(",")
+      .map((item) => (/^\s*\d+\s*$/.test(item) ? Number(item) : NaN)),
+  );
+  if (!offsets.success) return { error: messages.common.invalid };
+  const { householdId, documentId } = ids.data;
+  const actor = await getActor(householdId);
+  if (!actor) return { error: messages.household.forbidden };
+  try {
+    await updateDocumentReminders(actor, documentId, {
+      remindersEnabled: data.get("enabled") === "on",
+      reminderOffsets: offsets.data,
+    });
+  } catch (error) {
+    return errorState(error);
+  }
+  revalidatePath(paths(householdId, documentId).document);
+  return { message: messages.common.saved };
+}
+
+export async function saveRenewal(
+  _previous: FormState,
+  data: FormData,
+): Promise<FormState> {
+  const input = documentIds
+    .extend({ dateField: z.enum(keyDateFields), date: reminderDate })
+    .safeParse(Object.fromEntries(data));
+  if (!input.success) return { error: messages.common.invalid };
+  const { householdId, documentId, dateField, date } = input.data;
+  const actor = await getActor(householdId);
+  if (!actor) return { error: messages.household.forbidden };
+  try {
+    await updateDocumentReminders(actor, documentId, { dateField, date });
+  } catch (error) {
+    return errorState(error);
+  }
+  const urls = paths(householdId, documentId);
+  revalidatePath(urls.household);
+  revalidatePath(urls.browse);
+  revalidatePath(urls.document);
+  redirect(urls.document);
+}
 
 async function getActor(householdId: string) {
   const session = await getSession();

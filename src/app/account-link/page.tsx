@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { AuthForm, EmailField } from "@/components/auth-form";
 import { messages } from "@/messages/en";
+import { reminderReturnPath } from "@/lib/reminders";
 import { sendAccountLink } from "@/server/auth/actions";
 import { inviteToken } from "@/server/households/queries";
 
@@ -14,6 +15,7 @@ export default async function AccountLink({
       ? params.purpose
       : "login";
   const invite = inviteToken.safeParse(params.invite).data;
+  const returnTo = reminderReturnPath.safeParse(params.returnTo).data;
   const { auth } = messages;
   const title = {
     verify: auth.verifyAgain,
@@ -42,6 +44,7 @@ export default async function AccountLink({
       <ActionForm action={sendAccountLink} label={auth.sendLink}>
         <input type="hidden" name="purpose" value={purpose} />
         {invite && <input type="hidden" name="invite" value={invite} />}
+        {returnTo && <input type="hidden" name="returnTo" value={returnTo} />}
         <EmailField />
       </ActionForm>
     </AuthForm>

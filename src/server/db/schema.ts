@@ -17,6 +17,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { categories, documentStatuses } from "../../lib/documents";
 import { extractionFields, extractionSources } from "../../lib/extraction";
+import { keyDateFields } from "../../lib/reminders";
 
 function timestamps() {
   return {
@@ -234,6 +235,11 @@ export const documents = pgTable(
     notes: text("notes").notNull().default(""),
     status: documentStatus("status").notNull().default("processing"),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    remindersEnabled: boolean("reminders_enabled").notNull().default(true),
+    reminderOffsets: integer("reminder_offsets")
+      .array()
+      .notNull()
+      .default(sql`ARRAY[90, 30, 7]::integer[]`),
     searchVector: tsvector("search_vector").generatedAlwaysAs(
       sql`to_tsvector('simple', title || ' ' || notes)`,
     ),
@@ -305,5 +311,106 @@ export const extractedFields = pgTable(
       foreignColumns: [documents.householdId, documents.id],
     }).onDelete("cascade"),
     unique().on(table.householdId, table.documentId, table.field),
+  ],
+);
+
+export const reminderField = pgEnum("reminder_field", keyDateFields);
+export const reminderStatus = pgEnum("reminder_status", ["pending", "sent"]);
+
+export const reminders = pgTable(
+  "reminders",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    householdId: uuid("household_id").notNull(),
+    documentId: uuid("document_id").notNull(),
+    dateField: reminderField("date_field").notNull(),
+    offsetDays: integer("offset_days").notNull(),
+    eventDate: date("event_date", { mode: "string" }).notNull(),
+    dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    status: reminderStatus("status").notNull().default("pending"),
+    ...timestamps(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.householdId, table.documentId],
+      foreignColumns: [documents.householdId, documents.id],
+    }).onDelete("cascade"),
+    unique().on(
+      table.householdId,
+      table.documentId,
+      table.dateField,
+      table.offsetDays,
+    ),
+    unique().on(table.householdId, table.id),
+    index("reminders_household_due_idx").on(table.householdId, table.dueAt),
+  ],
+);
+
+export const notificationPrefs = pgTable("notification_prefs", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .unique()
+    .references(() => users.id, { onDelete: "cascade" }),
+  emailEnabled: boolean("email_enabled").notNull().default(true),
+  digestHour: integer("digest_hour").notNull().default(9),
+  timezone: text("timezone").notNull().default("UTC"),
+  ...timestamps(),
+});
+
+export const reminderDigests = pgTable(
+  "reminder_digests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    localDay: date("local_day", { mode: "string" }).notNull(),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    ...timestamps(),
+  },
+  (table) => [unique().on(table.userId, table.localDay)],
+);
+
+export const reminderDeliveries = pgTable(
+  "reminder_deliveries",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    householdId: uuid("household_id").notNull(),
+    reminderId: uuid("reminder_id").notNull(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    digestId: uuid("digest_id")
+      .notNull()
+      .references(() => reminderDigests.id, { onDelete: "cascade" }),
+    ...timestamps(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.householdId, table.reminderId],
+      foreignColumns: [reminders.householdId, reminders.id],
+    }).onDelete("cascade"),
+    unique().on(table.householdId, table.reminderId, table.userId),
+    index("reminder_deliveries_digest_idx").on(table.digestId),
+  ],
+);
+
+export const calendarFeeds = pgTable(
+  "calendar_feeds",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    householdId: uuid("household_id").notNull(),
+    userId: uuid("user_id").notNull(),
+    secretToken: text("secret_token").notNull().unique(),
+    ...timestamps(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.householdId, table.userId],
+      foreignColumns: [householdMembers.householdId, householdMembers.userId],
+    }).onDelete("cascade"),
+    unique().on(table.householdId, table.userId),
   ],
 );

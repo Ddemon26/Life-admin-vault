@@ -10,7 +10,12 @@ import {
 } from "@/components/document-fields";
 import { DocumentStatus } from "@/components/document-list";
 import { DocumentPoll } from "@/components/document-poll";
+import {
+  DocumentReminderForm,
+  RenewalForm,
+} from "@/components/reminder-settings";
 import { Card, CardContent } from "@/components/ui/card";
+import { keyDateFields } from "@/lib/reminders";
 import { messages } from "@/messages/en";
 import { requestIp } from "@/server/auth/rate-limit";
 import { getDocumentDetails } from "@/server/documents/queries";
@@ -36,7 +41,12 @@ export default async function DocumentPage({
   const ids = { householdId, documentId };
   const canWrite = household.role !== "viewer";
   const needsReview = canWrite && document.status === "needs_review";
-  const review = needsReview && (await searchParams).review === "1";
+  const search = await searchParams;
+  const review = needsReview && search.review === "1";
+  const renew =
+    canWrite && document.status === "active"
+      ? z.enum(keyDateFields).safeParse(search.renew).data
+      : undefined;
 
   return (
     <>
@@ -97,11 +107,22 @@ export default async function DocumentPage({
           className="min-w-0 space-y-3"
         >
           <h2 id="document-details" className="text-xl font-semibold">
-            {review ? text.reviewSuggestions : text.details}
+            {renew
+              ? messages.reminders.renewTitle
+              : review
+                ? text.reviewSuggestions
+                : text.details}
           </h2>
           <Card>
             <CardContent>
-              {review ? (
+              {renew ? (
+                <RenewalForm
+                  ids={ids}
+                  field={renew}
+                  date={document[renew]}
+                  cancel={`${base}/${documentId}`}
+                />
+              ) : review ? (
                 <ReviewDocumentForm
                   ids={ids}
                   fields={document}
@@ -124,8 +145,21 @@ export default async function DocumentPage({
               )}
             </CardContent>
           </Card>
-          {canWrite && (
+          {canWrite && !renew && (
             <div className="space-y-3 pt-3">
+              <details className="rounded-xl border bg-card p-4">
+                <summary className="text-link cursor-pointer">
+                  {messages.reminders.title}
+                </summary>
+                <p className="my-3 text-sm text-muted-foreground">
+                  {messages.reminders.documentDescription}
+                </p>
+                <DocumentReminderForm
+                  ids={ids}
+                  enabled={document.remindersEnabled}
+                  offsets={document.reminderOffsets}
+                />
+              </details>
               <DocumentStateForm
                 ids={ids}
                 action={document.status === "archived" ? "restore" : "archive"}

@@ -5,6 +5,7 @@ import type { Transaction } from "../db/client";
 
 export const extractQueue = "extract";
 export const purgeQueue = "purge-deleted";
+export const reminderQueue = "reminders";
 export type ExtractJob = { householdId: string; documentId: string };
 
 export async function startBoss(worker: boolean) {
@@ -19,7 +20,10 @@ export async function startBoss(worker: boolean) {
   try {
     await boss.start({ attempts: 3 });
     await boss.createQueue(extractQueue);
-    if (worker) await boss.createQueue(purgeQueue);
+    if (worker) {
+      await boss.createQueue(purgeQueue);
+      await boss.createQueue(reminderQueue);
+    }
     return boss;
   } catch (error) {
     await boss.stop().catch(() => {});

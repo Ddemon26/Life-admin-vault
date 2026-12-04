@@ -6,6 +6,7 @@ import {
   type DocumentFields,
 } from "../../lib/documents";
 import { getDatabase, type Transaction } from "../db/client";
+import type { KeyDateField } from "../../lib/reminders";
 import {
   auditLog,
   documents,
@@ -16,6 +17,7 @@ import {
 } from "../db/schema";
 import { lockMembership, writeRoles } from "../households/access";
 import { getQueueProducer, queueExtraction } from "../jobs/queue";
+import { syncReminders, type ReminderSettings } from "../reminders/schedule";
 import { getStorage } from "../storage";
 import { encryptFile } from "../storage/encryption";
 import { documentWhere } from "./scope";
@@ -139,7 +141,11 @@ export async function editDocument(
     }
     const scope = documentWhere(householdId, documentId);
     const [document] = await transaction
-      .select({ status: documents.status })
+      .select({
+        status: documents.status,
+        remindersEnabled: documents.remindersEnabled,
+        reminderOffsets: documents.reminderOffsets,
+      })
       .from(documents)
       .where(scope)
       .for("update");
@@ -150,6 +156,7 @@ export async function editDocument(
       .update(documents)
       .set({ ...fields, status, updatedAt })
       .where(scope);
+    await syncReminders(transaction, householdId, documentId, fields, document);
     if (document.status === "needs_review") {
       const pending = and(
         eq(extractedFields.householdId, householdId),
@@ -171,6 +178,33 @@ export async function editDocument(
         .delete(extractedFields)
         .where(and(pending, notInArray(extractedFields.id, kept)));
     }
+  });
+}
+
+export async function updateDocumentReminders(
+  change: Change,
+  documentId: string,
+  update: ReminderSettings | { dateField: KeyDateField; date: string },
+) {
+  const { householdId, userId } = change;
+  return getDatabase().transaction(async (transaction) => {
+    await lockMembership(transaction, householdId, userId, writeRoles);
+    const scope = documentWhere(householdId, documentId);
+    const values =
+      "dateField" in update ? { [update.dateField]: update.date } : update;
+    const [doc] = await transaction
+      .update(documents)
+      .set({ ...values, updatedAt: new Date() })
+      .where(scope)
+      .returning({
+        issueDate: documents.issueDate,
+        expiryDate: documents.expiryDate,
+        renewalDate: documents.renewalDate,
+        remindersEnabled: documents.remindersEnabled,
+        reminderOffsets: documents.reminderOffsets,
+      });
+    if (!doc) throw new DocumentUnavailable();
+    await syncReminders(transaction, householdId, documentId, doc, doc);
   });
 }
 

@@ -18,6 +18,8 @@ Copy `.env.example` to `.env` for Docker Compose. Restart the app when changing 
 
 `SIGNUPS_ENABLED` defaults to `true`. When set to `false`, new accounts require a valid invitation for their email address.
 
+The worker checks for due reminders hourly. Email digests default to 09:00 UTC. Each account can change its hour and time zone or disable email in settings. If the SMTP delivery outcome is uncertain, the worker keeps the delivery claim to avoid sending duplicates. Calendar links are private bearer URLs. Replace or revoke a link from settings if it has been shared accidentally.
+
 AI extraction is optional. Set `AI_BASE_URL` to the OpenAI-compatible base URL, including the `/v1` path when your provider uses it, and set `AI_MODEL` to an available model. Set `AI_API_KEY` only if your provider requires it. The app sends extracted text to that endpoint and shows its host and model in settings and at upload. OCR and rules run locally with AI off. Automatic extraction reads up to 200 PDF pages per file and budgets about 90 seconds per document for OCR. Fields stay editable if a file cannot be read or the provider is unavailable.
 
 The following settings are reserved for upcoming milestones.
