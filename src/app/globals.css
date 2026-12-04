@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-success: var(--success);
+  --color-success-surface: var(--success-surface);
+  --color-warning: var(--warning);
+  --color-warning-surface: var(--warning-surface);
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.125rem;
+}
+
+:root {
+  --background: #f3f5fa;
+  --foreground: #141d32;
+  --card: #fff;
+  --muted: #e6eaf3;
+  --muted-foreground: #4b5670;
+  --border: #d5ddeb;
+  --ring: #384fa3;
+  --primary: #1e2e62;
+  --primary-foreground: #fff;
+  --success: #165439;
+  --success-surface: #e1f4e9;
+  --warning: #8d341f;
+  --warning-surface: #fae9e3;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-4 outline-ring;
+  }
+}

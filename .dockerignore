@@ -1,0 +1,12 @@
+.git
+.env*
+node_modules
+.next
+.agents
+.codex
+.aws
+coverage
+test-results
+playwright-report
+storage
+Build spec.md
