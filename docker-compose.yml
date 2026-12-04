@@ -1,0 +1,39 @@
+services:
+  app:
+    build: .
+    env_file: ${VAULT_ENV_FILE:-.env}
+    ports:
+      - "${APP_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-3000}:3000"
+    volumes:
+      - files:/app/storage
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health', { signal: AbortSignal.timeout(5000) }).then(r => { process.exitCode = r.ok ? 0 : 1; }).catch(() => { process.exitCode = 1; });"
+      interval: 10s
+      timeout: 6s
+      retries: 6
+      start_period: 10s
+  db:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_DB: life_vault
+      POSTGRES_USER: life_vault
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, pg_isready, -U, life_vault, -d, life_vault, -h, 127.0.0.1]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+volumes:
+  db:
+  files:

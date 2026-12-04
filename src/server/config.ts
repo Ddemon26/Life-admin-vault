@@ -1,0 +1,47 @@
+import { z } from "zod";
+
+const httpUrl = z.url({ protocol: /^https?$/ });
+const configSchema = z
+  .object({
+    DATABASE_URL: z.url({ protocol: /^postgres(?:ql)?$/ }),
+    APP_URL: httpUrl,
+    AUTH_SECRET: z.string().min(32),
+    ENCRYPTION_KEY: z.string().regex(/^[a-f0-9]{64}$/i),
+    SMTP_URL: z.url({ protocol: /^smtps?$/ }),
+    EMAIL_FROM: z.email(),
+  })
+  .and(
+    z.discriminatedUnion("STORAGE_DRIVER", [
+      z.object({
+        STORAGE_DRIVER: z.literal("local"),
+        STORAGE_PATH: z.string().min(1),
+      }),
+      z.object({
+        STORAGE_DRIVER: z.literal("s3"),
+        S3_ENDPOINT: httpUrl,
+        S3_BUCKET: z.string().min(1),
+        S3_ACCESS_KEY: z.string().min(1),
+        S3_SECRET_KEY: z.string().min(1),
+        S3_REGION: z.string().min(1),
+      }),
+    ]),
+  );
+
+export type RuntimeConfig = z.infer<typeof configSchema>;
+
+export function parseRuntimeConfig(
+  environment: Record<string, string | undefined>,
+): RuntimeConfig {
+  const result = configSchema.safeParse(environment);
+  if (!result.success) {
+    const names = result.error.issues.map(({ path }) => path.join("."));
+    throw new Error(`Missing or invalid configuration: ${names.join(", ")}`);
+  }
+  return result.data;
+}
+
+let config: RuntimeConfig | undefined;
+
+export function getRuntimeConfig() {
+  return (config ??= parseRuntimeConfig(process.env));
+}
