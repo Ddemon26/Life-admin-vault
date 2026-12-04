@@ -12,7 +12,14 @@ import {
 } from "drizzle-orm";
 import type { DocumentFilters } from "../../lib/documents";
 import { getDatabase, type Transaction } from "../db/client";
-import { auditLog, documents, files, households, people } from "../db/schema";
+import {
+  auditLog,
+  documents,
+  extractedFields,
+  files,
+  households,
+  people,
+} from "../db/schema";
 import { HouseholdError, lockMembership } from "../households/access";
 import { getStorage } from "../storage";
 import { decryptFile } from "../storage/encryption";
@@ -193,9 +200,28 @@ export async function getDocumentDetails(
       targetType: "document",
       targetId: documentId,
     });
+    const suggestions =
+      document.status === "needs_review"
+        ? await transaction
+            .select({
+              field: extractedFields.field,
+              source: extractedFields.source,
+              value: extractedFields.value,
+              confidence: extractedFields.confidence,
+            })
+            .from(extractedFields)
+            .where(
+              and(
+                eq(extractedFields.householdId, actor.householdId),
+                eq(extractedFields.documentId, documentId),
+                isNull(extractedFields.confirmedAt),
+              ),
+            )
+        : [];
     return {
       document,
       pages,
+      suggestions,
       profiles: await getProfiles(transaction, actor.householdId),
     };
   });

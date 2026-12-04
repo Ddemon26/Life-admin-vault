@@ -3,6 +3,7 @@ import {
   boolean,
   customType,
   date,
+  doublePrecision,
   foreignKey,
   index,
   integer,
@@ -15,6 +16,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { categories, documentStatuses } from "../../lib/documents";
+import { extractionFields, extractionSources } from "../../lib/extraction";
 
 function timestamps() {
   return {
@@ -211,6 +213,8 @@ export const auditLog = pgTable(
 const tsvector = customType<{ data: string }>({ dataType: () => "tsvector" });
 export const documentCategory = pgEnum("document_category", categories);
 export const documentStatus = pgEnum("document_status", documentStatuses);
+export const extractionField = pgEnum("extraction_field", extractionFields);
+export const extractionSource = pgEnum("extraction_source", extractionSources);
 
 export const documents = pgTable(
   "documents",
@@ -279,5 +283,27 @@ export const files = pgTable(
     }).onDelete("cascade"),
     unique().on(table.householdId, table.documentId, table.position),
     index("files_search_idx").using("gin", table.searchVector),
+  ],
+);
+
+export const extractedFields = pgTable(
+  "extracted_fields",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    householdId: uuid("household_id").notNull(),
+    documentId: uuid("document_id").notNull(),
+    field: extractionField("field").notNull(),
+    value: text("value").notNull(),
+    confidence: doublePrecision("confidence").notNull(),
+    source: extractionSource("source").notNull(),
+    confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+    ...timestamps(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.householdId, table.documentId],
+      foreignColumns: [documents.householdId, documents.id],
+    }).onDelete("cascade"),
+    unique().on(table.householdId, table.documentId, table.field),
   ],
 );

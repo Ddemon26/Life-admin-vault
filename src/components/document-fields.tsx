@@ -1,4 +1,5 @@
 import { categories, type DocumentFields } from "@/lib/documents";
+import type { Suggestion } from "@/lib/extraction";
 import { messages } from "@/messages/en";
 import { saveDocument, setDocumentState } from "@/server/documents/actions";
 import { ActionForm } from "./action-form";
@@ -19,13 +20,18 @@ export function EditDocumentForm({
   ids,
   fields,
   profiles,
+  review = false,
 }: {
   ids: Ids;
   fields: DocumentFields;
   profiles: { id: string; name: string }[];
+  review?: boolean;
 }) {
   return (
-    <ActionForm action={saveDocument} label={text.edit}>
+    <ActionForm
+      action={saveDocument}
+      label={review ? text.confirmFields : text.edit}
+    >
       <IdFields {...ids} />
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="form-field sm:col-span-2">
@@ -92,6 +98,76 @@ export function EditDocumentForm({
         </label>
       </div>
     </ActionForm>
+  );
+}
+
+export function ReviewDocumentForm({
+  ids,
+  fields,
+  profiles,
+  suggestions,
+}: {
+  ids: Ids;
+  fields: DocumentFields;
+  profiles: { id: string; name: string }[];
+  suggestions: Suggestion[];
+}) {
+  const values = { ...fields };
+  const labels = {
+    title: text.documentTitle,
+    category: text.category,
+    personId: text.person,
+    issuer: text.issuer,
+    issueDate: text.issueDate,
+    expiryDate: text.expiryDate,
+    renewalDate: text.renewalDate,
+  };
+  const shown: {
+    field: Suggestion["field"];
+    label: string;
+    source: Suggestion["source"];
+  }[] = [];
+
+  for (const { field, value, source } of suggestions) {
+    let label = value;
+    if (field === "category") {
+      const category = categories.find((option) => option === value);
+      if (!category) continue;
+      values.category = category;
+      label = text.categories[category];
+    } else if (field === "personId") {
+      const profile = profiles.find(({ id }) => id === value);
+      if (!profile) continue;
+      values.personId = profile.id;
+      label = profile.name;
+    } else {
+      values[field] = value;
+    }
+    shown.push({ field, label, source });
+  }
+
+  return (
+    <div className="space-y-5">
+      <p className="text-sm text-muted-foreground">
+        {shown.length ? text.reviewDescription : text.noSuggestions}
+      </p>
+      {shown.length > 0 && (
+        <dl className="divide-y rounded-lg bg-muted px-3 text-sm">
+          {shown.map(({ field, label, source }) => (
+            <div key={field} className="grid gap-1 py-2.5">
+              <dt className="font-semibold">{labels[field]}</dt>
+              <dd className="flex flex-wrap items-start justify-between gap-2">
+                <span className="min-w-0 break-words">{label}</span>
+                <span className="text-muted-foreground">
+                  {text.extractionSources[source]}
+                </span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <EditDocumentForm ids={ids} fields={values} profiles={profiles} review />
+    </div>
   );
 }
 

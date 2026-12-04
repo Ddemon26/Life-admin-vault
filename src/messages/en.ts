@@ -10,6 +10,7 @@ export const messages = {
     households: "Households",
     instanceStatus: "Instance status",
     signOut: "Sign out",
+    settings: "Settings",
   },
   common: {
     working: "Saving…",
@@ -181,6 +182,18 @@ export const messages = {
     deleteDescription:
       "Deleted documents are removed from the vault immediately and purged after 30 days.",
     unavailable: "This document or profile is unavailable.",
+    reviewSuggestions: "Review suggested fields",
+    reviewDescription:
+      "Check the suggested values against the original. Edit any field before confirming.",
+    noSuggestions:
+      "We couldn’t suggest any fields. You can enter them manually.",
+    confirmFields: "Confirm fields",
+    extractionSources: {
+      text: "PDF text",
+      ocr: "OCR",
+      rules: "Rules",
+      ai: "AI",
+    },
     statuses: {
       processing: "Processing",
       needs_review: "Needs review",
@@ -201,5 +214,17 @@ export const messages = {
       education: "Education",
       other: "Other",
     },
+  },
+  settings: {
+    integrations: "Integrations",
+    integrationDescription:
+      "These services are configured for this Life Vault instance.",
+    email: "SMTP email",
+    objectStorage: "S3 object storage",
+    ai: "AI extraction",
+    enabled: "On",
+    disabled: "Off",
+    aiNotice: (provider: string, model: string) =>
+      `AI extraction is on. Text extracted from new documents is sent to ${provider} using ${model}.`,
   },
 };

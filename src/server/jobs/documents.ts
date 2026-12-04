@@ -1,8 +1,16 @@
 import { and, eq, lte } from "drizzle-orm";
+import { getRuntimeConfig } from "../config";
 import { getDatabase } from "../db/client";
-import { documents, files, households } from "../db/schema";
+import {
+  documents,
+  extractedFields,
+  files,
+  households,
+  people,
+} from "../db/schema";
 import { documentWhere, filesWhere } from "../documents/scope";
-import { readPdfText } from "../extraction/pdf";
+import { getSuggestions, readFileLayers } from "../extraction/pipeline";
+import type { TextLayer } from "../extraction/rules";
 import { getStorage } from "../storage";
 import { decryptFile } from "../storage/encryption";
 import type { ExtractJob } from "./queue";
@@ -10,7 +18,7 @@ import type { ExtractJob } from "./queue";
 export async function indexDocument({ householdId, documentId }: ExtractJob) {
   const database = getDatabase();
   const [document] = await database
-    .select({ wrappedKey: households.wrappedDataKey })
+    .select({ wrappedKey: households.wrappedDataKey, status: documents.status })
     .from(documents)
     .innerJoin(households, eq(households.id, documents.householdId))
     .where(documentWhere(householdId, documentId));
@@ -26,42 +34,71 @@ export async function indexDocument({ householdId, documentId }: ExtractJob) {
     .where(filesWhere(householdId, documentId))
     .orderBy(files.position);
 
+  const layers: TextLayer[] = [];
+  const deadline = Date.now() + 90_000;
   for (const file of pages) {
-    if (file.mimeType !== "application/pdf") continue;
-    const data = decryptFile(await getStorage().get(file.storageKey), {
-      ...file,
-      householdId,
-      wrappedKey: document.wrappedKey,
-    });
-    let content: Awaited<ReturnType<typeof readPdfText>>;
-    try {
-      content = await readPdfText(data);
-    } catch {
-      // An unreadable text layer still permits a manual title and dates.
-      continue;
-    }
+    const content = await getStorage()
+      .get(file.storageKey)
+      .then((encrypted) =>
+        decryptFile(encrypted, {
+          ...file,
+          householdId,
+          wrappedKey: document.wrappedKey,
+        }),
+      )
+      .then((data) => readFileLayers(data, file.mimeType, deadline))
+      .catch(() => null);
+    if (!content) continue;
+    const cleaned = content.layers.map(({ text, source }) => ({
+      text: text.replaceAll("\0", ""),
+      source,
+    }));
+    layers.push(...cleaned);
     await database
       .update(files)
       .set({
-        pageCount: content.pageCount,
-        textContent: content.pages
-          .join("\n\n")
-          .replaceAll("\0", "")
-          .slice(0, 200_000),
+        pageCount: content.pageCount ?? undefined,
+        textContent:
+          cleaned
+            .map(({ text }) => text)
+            .join("\n\n")
+            .slice(0, 200_000) || undefined,
         updatedAt: new Date(),
       })
       .where(and(filesWhere(householdId, documentId), eq(files.id, file.id)));
   }
 
-  await database
-    .update(documents)
-    .set({ status: "needs_review", updatedAt: new Date() })
-    .where(
-      and(
-        documentWhere(householdId, documentId),
-        eq(documents.status, "processing"),
-      ),
+  if (document.status !== "processing") return;
+  const profiles = await database
+    .select({ id: people.id, name: people.displayName })
+    .from(people)
+    .where(eq(people.householdId, householdId));
+  const suggestions = await getSuggestions(
+    getRuntimeConfig(),
+    layers,
+    profiles,
+  );
+
+  await database.transaction(async (transaction) => {
+    const scope = and(
+      documentWhere(householdId, documentId),
+      eq(documents.status, "processing"),
     );
+    const [updated] = await transaction
+      .update(documents)
+      .set({ status: "needs_review", updatedAt: new Date() })
+      .where(scope)
+      .returning({ id: documents.id });
+    if (updated && suggestions.length) {
+      await transaction.insert(extractedFields).values(
+        suggestions.map((suggestion) => ({
+          ...suggestion,
+          householdId,
+          documentId,
+        })),
+      );
+    }
+  });
 }
 
 export async function purgeDeletedDocuments() {

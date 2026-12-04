@@ -1,0 +1,58 @@
+import Link from "next/link";
+import { AiNotice } from "@/components/ai-notice";
+import { Card, CardContent } from "@/components/ui/card";
+import { messages } from "@/messages/en";
+import { getRuntimeConfig } from "@/server/config";
+import { requireHousehold } from "@/server/households/page-access";
+
+export default async function Settings({
+  params,
+}: PageProps<"/households/[householdId]/settings">) {
+  const { householdId } = await params;
+  const { household } = await requireHousehold(householdId);
+  const config = getRuntimeConfig();
+  const text = messages.settings;
+  const integrations = [
+    [text.email, true],
+    [text.objectStorage, config.STORAGE_DRIVER === "s3"],
+    [text.ai, Boolean(config.AI_BASE_URL)],
+  ] as const;
+
+  return (
+    <>
+      <Link className="text-link text-sm" href={`/households/${householdId}`}>
+        {household.name}
+      </Link>
+      <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
+        {messages.navigation.settings}
+      </h1>
+      <section
+        className="mt-7 space-y-3"
+        aria-labelledby="integrations-heading"
+      >
+        <h2 id="integrations-heading" className="text-xl font-semibold">
+          {text.integrations}
+        </h2>
+        <p className="text-muted-foreground">{text.integrationDescription}</p>
+        <Card>
+          <CardContent>
+            <dl className="divide-y">
+              {integrations.map(([name, enabled]) => (
+                <div
+                  key={name}
+                  className="flex justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                >
+                  <dt>{name}</dt>
+                  <dd className="font-medium">
+                    {enabled ? text.enabled : text.disabled}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <AiNotice />
+          </CardContent>
+        </Card>
+      </section>
+    </>
+  );
+}

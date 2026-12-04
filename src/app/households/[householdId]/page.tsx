@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import Link from "next/link";
 import { z } from "zod";
 import { DocumentDashboard } from "@/components/document-dashboard";
 import {
@@ -32,6 +33,12 @@ export default async function Household({
         {household.name}
       </h1>
       <p className="mt-2 text-muted-foreground">{text.roles[household.role]}</p>
+      <Link
+        href={`/households/${householdId}/settings`}
+        className="text-link mt-3 inline-block text-sm"
+      >
+        {messages.navigation.settings}
+      </Link>
       <DocumentDashboard
         actor={{ householdId, userId: session.user.id }}
         canWrite={canWrite}

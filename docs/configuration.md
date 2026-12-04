@@ -18,11 +18,12 @@ Copy `.env.example` to `.env` for Docker Compose. Restart the app when changing 
 
 `SIGNUPS_ENABLED` defaults to `true`. When set to `false`, new accounts require a valid invitation for their email address.
 
+AI extraction is optional. Set `AI_BASE_URL` to the OpenAI-compatible base URL, including the `/v1` path when your provider uses it, and set `AI_MODEL` to an available model. Set `AI_API_KEY` only if your provider requires it. The app sends extracted text to that endpoint and shows its host and model in settings and at upload. OCR and rules run locally with AI off. Automatic extraction reads up to 200 PDF pages per file and budgets about 90 seconds per document for OCR. Fields stay editable if a file cannot be read or the provider is unavailable.
+
 The following settings are reserved for upcoming milestones.
 
 | Variable                                                                                                                     | Used for                                                                               |
 | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`                                                                                      | Optional OpenAI-compatible extraction provider. Omit `AI_BASE_URL` to disable AI.      |
 | `INBOUND_EMAIL_DOMAIN`, `INBOUND_WEBHOOK_SECRET`                                                                             | Optional forwarded mail domain and signing secret. Set both to enable forwarded email. |
 | `BILLING_ENABLED`                                                                                                            | Optional Stripe billing. Defaults to `false`.                                          |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`                                                                                 | Stripe credentials, required with billing enabled.                                     |

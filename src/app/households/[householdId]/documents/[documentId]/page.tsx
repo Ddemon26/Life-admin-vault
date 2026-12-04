@@ -6,6 +6,7 @@ import {
   DocumentStateForm,
   EditDocumentForm,
   ReadDocumentFields,
+  ReviewDocumentForm,
 } from "@/components/document-fields";
 import { DocumentStatus } from "@/components/document-list";
 import { DocumentPoll } from "@/components/document-poll";
@@ -17,6 +18,7 @@ import { requireHousehold } from "@/server/households/page-access";
 
 export default async function DocumentPage({
   params,
+  searchParams,
 }: PageProps<"/households/[householdId]/documents/[documentId]">) {
   const { householdId, documentId } = await params;
   const { actor, household } = await requireHousehold(householdId);
@@ -28,11 +30,13 @@ export default async function DocumentPage({
   );
   if (!data) notFound();
 
-  const { document, pages, profiles } = data;
+  const { document, pages, profiles, suggestions } = data;
   const text = messages.documents;
   const base = `/households/${householdId}/documents`;
   const ids = { householdId, documentId };
   const canWrite = household.role !== "viewer";
+  const needsReview = canWrite && document.status === "needs_review";
+  const review = needsReview && (await searchParams).review === "1";
 
   return (
     <>
@@ -46,6 +50,14 @@ export default async function DocumentPage({
         <DocumentStatus status={document.status} />
       </div>
       {document.status === "processing" && <DocumentPoll />}
+      {needsReview && !review && (
+        <Link
+          className="primary-button mt-4"
+          href={`${base}/${documentId}?review=1`}
+        >
+          {text.reviewSuggestions}
+        </Link>
+      )}
       <div className="mt-7 grid min-w-0 gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
         <section aria-labelledby="file-previews" className="min-w-0 space-y-3">
           <h2 id="file-previews" className="text-xl font-semibold">
@@ -85,11 +97,18 @@ export default async function DocumentPage({
           className="min-w-0 space-y-3"
         >
           <h2 id="document-details" className="text-xl font-semibold">
-            {text.details}
+            {review ? text.reviewSuggestions : text.details}
           </h2>
           <Card>
             <CardContent>
-              {canWrite ? (
+              {review ? (
+                <ReviewDocumentForm
+                  ids={ids}
+                  fields={document}
+                  profiles={profiles}
+                  suggestions={suggestions}
+                />
+              ) : canWrite ? (
                 <EditDocumentForm
                   ids={ids}
                   fields={document}

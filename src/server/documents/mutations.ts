@@ -1,12 +1,19 @@
 import { createHash, randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, isNull, notInArray } from "drizzle-orm";
 import {
   maxFileSize,
   maxFilesPerUpload,
   type DocumentFields,
 } from "../../lib/documents";
 import { getDatabase, type Transaction } from "../db/client";
-import { auditLog, documents, files, households, people } from "../db/schema";
+import {
+  auditLog,
+  documents,
+  extractedFields,
+  files,
+  households,
+  people,
+} from "../db/schema";
 import { lockMembership, writeRoles } from "../households/access";
 import { getQueueProducer, queueExtraction } from "../jobs/queue";
 import { getStorage } from "../storage";
@@ -138,10 +145,32 @@ export async function editDocument(
       .for("update");
     if (!document) throw new DocumentUnavailable();
     const status = document.status === "archived" ? "archived" : "active";
+    const updatedAt = new Date();
     await transaction
       .update(documents)
-      .set({ ...fields, status, updatedAt: new Date() })
+      .set({ ...fields, status, updatedAt })
       .where(scope);
+    if (document.status === "needs_review") {
+      const pending = and(
+        eq(extractedFields.householdId, householdId),
+        eq(extractedFields.documentId, documentId),
+        isNull(extractedFields.confirmedAt),
+      );
+      const suggestions = await transaction
+        .select()
+        .from(extractedFields)
+        .where(pending);
+      const kept = suggestions
+        .filter(({ field, value }) => fields[field] === value)
+        .map(({ id }) => id);
+      await transaction
+        .update(extractedFields)
+        .set({ confirmedAt: updatedAt, updatedAt })
+        .where(and(pending, inArray(extractedFields.id, kept)));
+      await transaction
+        .delete(extractedFields)
+        .where(and(pending, notInArray(extractedFields.id, kept)));
+    }
   });
 }
 

@@ -10,7 +10,7 @@ FROM node:24-bookworm-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates poppler-utils tini \
+    && apt-get install -y --no-install-recommends ca-certificates poppler-utils tesseract-ocr tesseract-ocr-eng tini \
     && rm -rf /var/lib/apt/lists/* \
     && install -d -o node -g node -m 0700 /app/storage
 COPY package.json package-lock.json ./

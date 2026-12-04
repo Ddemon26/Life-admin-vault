@@ -11,6 +11,8 @@ Run the background worker in a separate terminal with `npm run worker`. For sche
 
 PDF previews use Poppler's `pdftoppm` command, which the Docker image includes. Install Poppler on your development machine if you run the app directly and want to test PDF previews.
 
+The OCR worker uses Tesseract with English language data. The Docker image includes both. AI is off in CI. Unit tests stub the configured endpoint, and browser tests use synthetic photo and PDF fixtures.
+
 ## Verification
 
 ```sh

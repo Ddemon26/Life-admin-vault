@@ -58,7 +58,7 @@ export async function createDocument(
   const actor = await getActor(input.data.householdId);
   if (!actor) return { error: messages.household.forbidden };
   const files = [...data.getAll("files"), ...data.getAll("camera")].filter(
-    (item): item is File => item instanceof File && Boolean(item.name),
+    (item): item is File => item instanceof File && item.size > 0,
   );
 
   let id: string;

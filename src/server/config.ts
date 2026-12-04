@@ -9,6 +9,9 @@ const configSchema = z
     ENCRYPTION_KEY: z.string().regex(/^[a-f0-9]{64}$/i),
     SMTP_URL: z.url({ protocol: /^smtps?$/ }),
     EMAIL_FROM: z.email(),
+    AI_BASE_URL: httpUrl.optional(),
+    AI_MODEL: z.string().trim().min(1).max(160).optional(),
+    AI_API_KEY: z.string().min(1).optional(),
     SIGNUPS_ENABLED: z
       .enum(["true", "false"])
       .default("true")
@@ -29,7 +32,24 @@ const configSchema = z
         S3_REGION: z.string().min(1),
       }),
     ]),
-  );
+  )
+  .superRefine((config, context) => {
+    if (config.AI_BASE_URL && !config.AI_MODEL)
+      context.addIssue({
+        code: "custom",
+        path: ["AI_MODEL"],
+        message: "Missing model",
+      });
+    if (config.AI_BASE_URL) {
+      const url = new URL(config.AI_BASE_URL);
+      if (url.username || url.password || url.search || url.hash)
+        context.addIssue({
+          code: "custom",
+          path: ["AI_BASE_URL"],
+          message: "Invalid endpoint URL",
+        });
+    }
+  });
 
 export type RuntimeConfig = z.infer<typeof configSchema>;
 

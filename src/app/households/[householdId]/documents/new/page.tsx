@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AiNotice } from "@/components/ai-notice";
 import { DocumentUpload } from "@/components/document-upload";
 import { Card, CardContent } from "@/components/ui/card";
 import { messages } from "@/messages/en";
@@ -22,6 +23,7 @@ export default async function NewDocument({
         {text.uploadTitle}
       </h1>
       <p className="mt-3 text-muted-foreground">{text.uploadDescription}</p>
+      <AiNotice />
       <Card className="mt-6 max-w-lg">
         <CardContent>
           <DocumentUpload householdId={householdId} />
