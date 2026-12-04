@@ -278,4 +278,20 @@ export const messages = {
     attachmentTitle: (subject: string, number: number) =>
       `${subject.slice(0, 190)} (${number})`,
   },
+  archives: {
+    title: "Vault export and import",
+    description:
+      "Download your household’s originals and metadata as a ZIP. The ZIP contains readable originals, so store it somewhere private.",
+    export: "Download vault ZIP",
+    importDescription: "Restore a Life Vault ZIP into an empty household.",
+    archive: "Life Vault ZIP",
+    import: "Import vault ZIP",
+    imported: (count: number) =>
+      `Imported ${count} ${count === 1 ? "document" : "documents"}.`,
+    householdNotEmpty:
+      "The household must have no documents or people profiles before importing.",
+    invalidArchive:
+      "This ZIP is missing data, is damaged, or was made in an unsupported format.",
+    forbidden: "Only the household owner can manage vault archives.",
+  },
 };

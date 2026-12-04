@@ -29,6 +29,8 @@ New dates receive reminders 90, 30, and 7 days in advance. Set your local delive
 
 With [email forwarding](docs/inbound-email.md) configured, send copies from your verified address and Life Vault creates a document from each attachment.
 
+Owners can download their household as a ZIP and restore it into an empty household. A ZIP restores document content and metadata. Use an instance backup to restore accounts, sessions, and instance configuration. See the [self-hosting guide](docs/self-hosting.md) and [backup guide](docs/backups.md).
+
 ## Development
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development and verification commands.

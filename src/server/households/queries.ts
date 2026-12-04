@@ -240,6 +240,11 @@ export async function savePerson(input: {
   try {
     return await getDatabase().transaction(async (transaction) => {
       await lockMembership(transaction, householdId, actorId, writeRoles);
+      await transaction
+        .select({ id: households.id })
+        .from(households)
+        .where(eq(households.id, householdId))
+        .for("share");
       if (userId && userId !== actorId)
         await lockMembership(transaction, householdId, userId, [
           "owner",

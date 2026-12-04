@@ -2,9 +2,9 @@ import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { getRuntimeConfig } from "../config";
 
 const version = 1;
-const envelopeHeaderLength = 29;
+export const envelopeHeaderLength = 29;
 
-function encrypt(data: Uint8Array, key: Buffer, purpose: string) {
+export function sealBytes(data: Uint8Array, key: Buffer, purpose: string) {
   const nonce = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key, nonce);
   cipher.setAAD(Buffer.from(purpose));
@@ -17,7 +17,7 @@ function encrypt(data: Uint8Array, key: Buffer, purpose: string) {
   ]);
 }
 
-function decrypt(envelope: Buffer, key: Buffer, purpose: string) {
+export function openBytes(envelope: Buffer, key: Buffer, purpose: string) {
   if (envelope.length <= envelopeHeaderLength || envelope[0] !== version)
     throw new Error("Invalid encryption envelope.");
   const decipher = createDecipheriv(
@@ -38,7 +38,7 @@ function masterKey() {
 }
 
 export function wrapNewHouseholdKey(householdId: string) {
-  return encrypt(
+  return sealBytes(
     randomBytes(32),
     masterKey(),
     `life-vault:household-key:v1:${householdId}`,
@@ -46,7 +46,7 @@ export function wrapNewHouseholdKey(householdId: string) {
 }
 
 function unwrapHouseholdKey(householdId: string, wrappedKey: string) {
-  return decrypt(
+  return openBytes(
     Buffer.from(wrappedKey, "base64url"),
     masterKey(),
     `life-vault:household-key:v1:${householdId}`,
@@ -56,7 +56,7 @@ function unwrapHouseholdKey(householdId: string, wrappedKey: string) {
 type FileKey = { householdId: string; wrappedKey: string; storageKey: string };
 
 export function encryptFile(data: Uint8Array, key: FileKey) {
-  return encrypt(
+  return sealBytes(
     data,
     unwrapHouseholdKey(key.householdId, key.wrappedKey),
     `life-vault:file:v1:${key.householdId}:${key.storageKey}`,
@@ -64,7 +64,7 @@ export function encryptFile(data: Uint8Array, key: FileKey) {
 }
 
 export function decryptFile(data: Buffer, key: FileKey) {
-  return decrypt(
+  return openBytes(
     data,
     unwrapHouseholdKey(key.householdId, key.wrappedKey),
     `life-vault:file:v1:${key.householdId}:${key.storageKey}`,

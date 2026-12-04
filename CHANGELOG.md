@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added household ZIP export and atomic restore into an empty household, with portable document metadata, suggestions, reminders, and original files.
+- Added self-hosting, upgrade, backup, and HTTPS reverse proxy documentation.
 - Added signed email forwarding from verified household owners and adults, with one document per attachment and replaceable addresses.
 - Added configurable reminders for key dates, a local-time email digest, and renewal links that reschedule future reminders.
 - Added revocable iCalendar subscriptions for upcoming household expiries.

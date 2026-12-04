@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AiNotice } from "@/components/ai-notice";
+import { ArchiveSettings } from "@/components/archive-settings";
 import { ForwardingSettings } from "@/components/forwarding-settings";
 import {
   CalendarPanel,
@@ -50,6 +51,9 @@ export default async function Settings({
         preferences={preferences}
       />
       <CalendarPanel householdId={householdId} url={feed} />
+      {household.role === "owner" && (
+        <ArchiveSettings householdId={householdId} />
+      )}
       {forwardingToken && (
         <ForwardingSettings
           householdId={householdId}

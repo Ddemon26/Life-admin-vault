@@ -2,7 +2,7 @@
 const config = {
   poweredByHeader: false,
   experimental: { serverActions: { bodySizeLimit: "145mb" } },
-  serverExternalPackages: ["heic-convert", "pdfjs-dist"],
+  serverExternalPackages: ["heic-convert", "pdfjs-dist", "yauzl", "yazl"],
   async headers() {
     return [
       {
