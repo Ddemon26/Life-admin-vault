@@ -10,8 +10,8 @@ export default async function NewDocument({
   params,
 }: PageProps<"/households/[householdId]/documents/new">) {
   const { householdId } = await params;
-  const { household } = await requireHousehold(householdId);
-  if (household.role === "viewer") notFound();
+  const { household, writable } = await requireHousehold(householdId);
+  if (!writable || household.role === "viewer") notFound();
   const text = messages.documents;
   const base = `/households/${householdId}/documents`;
   return (

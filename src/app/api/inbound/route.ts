@@ -7,6 +7,7 @@ import {
 } from "@/lib/inbound";
 import { messages } from "@/messages/en";
 import { allowRequest, requestIp } from "@/server/auth/rate-limit";
+import { BillingError } from "@/server/billing/entitlements";
 import { getRuntimeConfig } from "@/server/config";
 import {
   DocumentUnavailable,
@@ -90,6 +91,8 @@ export async function POST(request: Request) {
     );
   } catch (error) {
     if (error instanceof InvalidUpload) return empty(422);
+    if (error instanceof BillingError)
+      return empty(error.reason === "storageLimit" ? 413 : 403);
     if (error instanceof DocumentUnavailable || error instanceof HouseholdError)
       return empty(403);
     console.error("A signed inbound delivery could not be accepted.");

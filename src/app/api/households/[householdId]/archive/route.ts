@@ -5,6 +5,7 @@ import { verifyImportGrant } from "@/server/archives/grant";
 import { importArchive } from "@/server/archives/import";
 import { getSession } from "@/server/auth/auth";
 import { requestIp } from "@/server/auth/rate-limit";
+import { BillingError } from "@/server/billing/entitlements";
 import { getRuntimeConfig } from "@/server/config";
 import { HouseholdError } from "@/server/households/access";
 
@@ -66,6 +67,11 @@ export async function POST(request: Request, context: Context) {
     const count = await importArchive(actor, request.body, request.signal);
     return Response.json({ count }, { status: 201, headers });
   } catch (error) {
+    if (error instanceof BillingError)
+      return Response.json(
+        { code: error.reason },
+        { status: error.reason === "storageLimit" ? 413 : 403, headers },
+      );
     if (error instanceof HouseholdError)
       return Response.json({ code: "forbidden" }, { status: 403, headers });
     if (error instanceof ArchiveError)

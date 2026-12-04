@@ -47,6 +47,10 @@ test("exports and restores a household ZIP through settings", async ({
   await expect(page.getByText("Active", { exact: true })).toBeVisible();
 
   await page.goto(`${sourceHome}/settings`);
+  await expect(
+    page.getByRole("heading", { name: "Billing", exact: true }),
+  ).toHaveCount(0);
+  expect((await request.post("/api/billing/webhook")).status()).toBe(404);
   const path = await page
     .getByRole("link", { name: "Download vault ZIP" })
     .getAttribute("href");

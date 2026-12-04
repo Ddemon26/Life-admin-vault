@@ -10,6 +10,7 @@ import { keyDateFields, reminderDate, reminderOffsets } from "@/lib/reminders";
 import { messages } from "@/messages/en";
 import { getSession } from "../auth/auth";
 import { requestIp } from "../auth/rate-limit";
+import { BillingError } from "../billing/entitlements";
 import { HouseholdError } from "../households/access";
 import {
   changeDocumentState,
@@ -85,6 +86,8 @@ async function getActor(householdId: string) {
 }
 
 function errorState(error: unknown): FormState {
+  if (error instanceof BillingError)
+    return { error: messages.billing[error.reason] };
   if (error instanceof InvalidUpload)
     return { error: messages.documents[error.reason] };
   if (error instanceof HouseholdError)

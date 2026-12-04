@@ -13,7 +13,7 @@ export default async function DocumentsPage({
   searchParams,
 }: PageProps<"/households/[householdId]/documents">) {
   const { householdId } = await params;
-  const { actor, household } = await requireHousehold(householdId);
+  const { actor, household, writable } = await requireHousehold(householdId);
   const search = await searchParams;
   const filters = documentFilters.parse(search);
   const page = z.coerce
@@ -45,7 +45,7 @@ export default async function DocumentsPage({
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
           {text.title}
         </h1>
-        {household.role !== "viewer" && (
+        {writable && household.role !== "viewer" && (
           <Link href={`${base}/new`} className="primary-button">
             {text.upload}
           </Link>

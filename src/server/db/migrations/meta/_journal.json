@@ -43,6 +43,13 @@
       "when": 1796396916849,
       "tag": "0005_email_forwarding",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796398254502,
+      "tag": "0006_hosted_billing",
+      "breakpoints": true
     }
   ]
 }

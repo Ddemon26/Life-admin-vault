@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added optional hosted billing with Stripe Checkout and the Customer Portal, one 14-day trial per household, and plan limits. Owners can still export a vault when its subscription lapses.
 - Added household ZIP export and atomic restore into an empty household, with portable document metadata, suggestions, reminders, and original files.
 - Added self-hosting, upgrade, backup, and HTTPS reverse proxy documentation.
 - Added signed email forwarding from verified household owners and adults, with one document per attachment and replaceable addresses.

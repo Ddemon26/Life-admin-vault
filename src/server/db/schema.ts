@@ -16,6 +16,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { categories, documentStatuses } from "../../lib/documents";
+import { planNames, subscriptionStatuses } from "../../lib/billing";
 import { extractionFields, extractionSources } from "../../lib/extraction";
 import { keyDateFields } from "../../lib/reminders";
 
@@ -431,4 +432,41 @@ export const inboundMessages = pgTable(
     ...timestamps(),
   },
   (table) => [unique().on(table.householdId, table.messageKey)],
+);
+
+export const billingPlan = pgEnum("billing_plan", planNames);
+export const subscriptionStatus = pgEnum(
+  "subscription_status",
+  subscriptionStatuses,
+);
+
+export const subscriptions = pgTable("subscriptions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  householdId: uuid("household_id")
+    .notNull()
+    .unique()
+    .references(() => households.id, { onDelete: "cascade" }),
+  stripeCustomerId: text("stripe_customer_id").notNull().unique(),
+  stripeSubscriptionId: text("stripe_subscription_id").unique(),
+  stripeCheckoutId: text("stripe_checkout_id"),
+  stripePendingPrice: text("stripe_pending_price"),
+  plan: billingPlan("plan"),
+  status: subscriptionStatus("status").notNull().default("none"),
+  currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
+  trialUsedAt: timestamp("trial_used_at", { withTimezone: true }),
+  lastStripeEventAt: timestamp("last_stripe_event_at", { withTimezone: true }),
+  ...timestamps(),
+});
+
+export const billingEvents = pgTable(
+  "billing_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    eventId: text("event_id").notNull().unique(),
+    ...timestamps(),
+  },
+  (table) => [index("billing_events_household_idx").on(table.householdId)],
 );

@@ -8,6 +8,7 @@ import { emailAddress, type FormState } from "@/lib/forms";
 import { messages } from "@/messages/en";
 import { getSession } from "../auth/auth";
 import { requestIp } from "../auth/rate-limit";
+import { BillingError } from "../billing/entitlements";
 import { getRuntimeConfig } from "../config";
 import { sendEmail } from "../email/sender";
 import { HouseholdError } from "./access";
@@ -23,6 +24,8 @@ const role = z.enum(["adult", "viewer"]);
 const text = messages.household;
 
 function errorState(error: unknown): FormState {
+  if (error instanceof BillingError)
+    return { error: messages.billing[error.reason] };
   if (error instanceof HouseholdError) {
     const message =
       error.reason === "inviteInvalid"

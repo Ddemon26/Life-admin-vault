@@ -31,6 +31,8 @@ With [email forwarding](docs/inbound-email.md) configured, send copies from your
 
 Owners can download their household as a ZIP and restore it into an empty household. A ZIP restores document content and metadata. Use an instance backup to restore accounts, sessions, and instance configuration. See the [self-hosting guide](docs/self-hosting.md) and [backup guide](docs/backups.md).
 
+Self-hosted instances have billing disabled and no plan limits. See the [hosted billing guide](docs/hosted-billing.md) to configure Stripe subscriptions.
+
 ## Development
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development and verification commands.

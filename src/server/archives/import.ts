@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import type { ArchiveManifest } from "../../lib/vault-archive";
 import { getDatabase, type Transaction } from "../db/client";
+import { guardHouseholdWrite } from "../billing/entitlements";
 import {
   auditLog,
   documents,
@@ -53,6 +54,7 @@ async function requireEmpty(transaction: Transaction, householdId: string) {
 export async function verifyImportTarget(householdId: string, userId: string) {
   await getDatabase().transaction(async (transaction) => {
     await lockMembership(transaction, householdId, userId, ["owner"]);
+    await guardHouseholdWrite(transaction, householdId);
     await requireEmpty(transaction, householdId);
   });
 }
@@ -140,6 +142,12 @@ export async function importArchive(
       : undefined;
     return await database.transaction(async (transaction) => {
       await lockMembership(transaction, householdId, userId, ["owner"]);
+      const bytes = archive.manifest.documents.reduce(
+        (total, doc) =>
+          total + doc.files.reduce((sum, file) => sum + file.sizeBytes, 0),
+        0,
+      );
+      await guardHouseholdWrite(transaction, householdId, { addBytes: bytes });
       const [household] = await transaction
         .select({ wrappedKey: households.wrappedDataKey })
         .from(households)

@@ -10,6 +10,7 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { messages } from "@/messages/en";
 import { getSession } from "@/server/auth/auth";
+import { mayWriteHousehold } from "@/server/billing/entitlements";
 import { getHouseholdSummary } from "@/server/households/queries";
 
 export default async function Household({
@@ -25,7 +26,8 @@ export default async function Household({
   const { household, members, profiles } = summary;
   const text = messages.household;
   const isOwner = household.role === "owner";
-  const canWrite = household.role !== "viewer";
+  const writable = await mayWriteHousehold(householdId);
+  const canWrite = writable && household.role !== "viewer";
 
   return (
     <>
@@ -33,6 +35,11 @@ export default async function Household({
         {household.name}
       </h1>
       <p className="mt-2 text-muted-foreground">{text.roles[household.role]}</p>
+      {!writable && (
+        <p className="mt-3 rounded-lg bg-warning-surface px-4 py-3 text-sm text-warning">
+          {messages.billing.billingReadOnly}
+        </p>
+      )}
       <Link
         href={`/households/${householdId}/settings`}
         className="text-link mt-3 inline-block text-sm"
@@ -106,7 +113,7 @@ export default async function Household({
                       {text.roles[member.role]}
                     </span>
                   </div>
-                  {isOwner && member.role !== "owner" && (
+                  {writable && isOwner && member.role !== "owner" && (
                     <MembershipForms
                       householdId={householdId}
                       memberId={member.id}
@@ -120,7 +127,7 @@ export default async function Household({
         </Card>
       </section>
 
-      {isOwner && (
+      {writable && isOwner && (
         <section className="mt-8 space-y-4" aria-labelledby="invite-heading">
           <h2 id="invite-heading" className="text-xl font-semibold">
             {text.invite}

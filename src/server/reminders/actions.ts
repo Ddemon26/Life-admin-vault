@@ -6,6 +6,7 @@ import type { FormState } from "@/lib/forms";
 import { digestHour, timeZone } from "@/lib/reminders";
 import { messages } from "@/messages/en";
 import { getSession } from "../auth/auth";
+import { BillingError } from "../billing/entitlements";
 import { HouseholdError } from "../households/access";
 import { editCalendarFeed } from "./calendar";
 import { editReminderPreferences } from "./schedule";
@@ -52,6 +53,8 @@ export async function changeCalendarFeed(
       input.data.action,
     );
   } catch (error) {
+    if (error instanceof BillingError)
+      return { error: messages.billing[error.reason] };
     if (error instanceof HouseholdError)
       return { error: messages.household.forbidden };
     throw error;

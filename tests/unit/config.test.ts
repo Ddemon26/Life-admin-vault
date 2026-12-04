@@ -43,4 +43,27 @@ describe("runtime configuration", () => {
       }).STORAGE_DRIVER,
     ).toBe("s3");
   });
+
+  it("validates Stripe keys and distinct price IDs only when hosted billing is enabled", () => {
+    const stripe = {
+      STRIPE_SECRET_KEY: "sk_test_fixture",
+      STRIPE_WEBHOOK_SECRET: "whsec_fixture",
+      STRIPE_PRICE_PERSONAL_MONTHLY: "price_personal_monthly",
+      STRIPE_PRICE_PERSONAL_YEARLY: "price_personal_yearly",
+      STRIPE_PRICE_FAMILY_MONTHLY: "price_family_monthly",
+      STRIPE_PRICE_FAMILY_YEARLY: "price_family_yearly",
+    };
+    expect(parseRuntimeConfig(environment).BILLING_ENABLED).toBe(false);
+    expect(() =>
+      parseRuntimeConfig({ ...environment, BILLING_ENABLED: "true" }),
+    ).toThrow("STRIPE_WEBHOOK_SECRET");
+    const enabled = { ...environment, ...stripe, BILLING_ENABLED: "true" };
+    expect(parseRuntimeConfig(enabled).BILLING_ENABLED).toBe(true);
+    expect(() =>
+      parseRuntimeConfig({
+        ...enabled,
+        STRIPE_PRICE_FAMILY_YEARLY: stripe.STRIPE_PRICE_PERSONAL_YEARLY,
+      }),
+    ).toThrow("STRIPE_PRICE_*");
+  });
 });

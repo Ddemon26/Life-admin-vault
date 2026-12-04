@@ -26,7 +26,7 @@ export default async function DocumentPage({
   searchParams,
 }: PageProps<"/households/[householdId]/documents/[documentId]">) {
   const { householdId, documentId } = await params;
-  const { actor, household } = await requireHousehold(householdId);
+  const { actor, household, writable } = await requireHousehold(householdId);
   if (!z.uuid().safeParse(documentId).success) notFound();
   const data = await getDocumentDetails(
     actor,
@@ -39,7 +39,7 @@ export default async function DocumentPage({
   const text = messages.documents;
   const base = `/households/${householdId}/documents`;
   const ids = { householdId, documentId };
-  const canWrite = household.role !== "viewer";
+  const canWrite = writable && household.role !== "viewer";
   const needsReview = canWrite && document.status === "needs_review";
   const search = await searchParams;
   const review = needsReview && search.review === "1";

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
 import { getDatabase } from "../db/client";
+import { guardHouseholdWrite } from "../billing/entitlements";
 import { householdMembers, households, users } from "../db/schema";
 import { lockMembership, writeRoles } from "../households/access";
 
@@ -45,6 +46,7 @@ export async function getInboundToken(householdId: string, userId: string) {
 export async function replaceInboundToken(householdId: string, userId: string) {
   await getDatabase().transaction(async (transaction) => {
     await lockMembership(transaction, householdId, userId, ["owner"]);
+    await guardHouseholdWrite(transaction, householdId);
     const token = randomUUID().replaceAll("-", "");
     await transaction
       .update(households)

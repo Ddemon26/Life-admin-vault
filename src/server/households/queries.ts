@@ -3,6 +3,7 @@ import { and, eq, gt, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
 import { messages } from "@/messages/en";
 import { getDatabase, type Transaction } from "../db/client";
+import { guardHouseholdWrite } from "../billing/entitlements";
 import {
   auditLog,
   householdMembers,
@@ -105,6 +106,7 @@ export async function createInvite(input: {
   const { householdId, actorId, email, role } = input;
   return getDatabase().transaction(async (transaction) => {
     await lockMembership(transaction, householdId, actorId, ["owner"]);
+    await guardHouseholdWrite(transaction, householdId, { addMembers: 1 });
     const [existing] = await transaction
       .select({ id: householdMembers.id })
       .from(householdMembers)
@@ -143,14 +145,26 @@ export async function acceptInvite(
 ) {
   if (!user.emailVerified) throw new HouseholdError("forbidden");
   return getDatabase().transaction(async (transaction) => {
+    const [candidate] = await transaction
+      .select({ householdId: invites.householdId })
+      .from(invites)
+      .where(and(activeInvite(token), eq(invites.email, user.email)));
+    if (!candidate) throw new HouseholdError("inviteInvalid");
+    const { householdId } = candidate;
+    await guardHouseholdWrite(transaction, householdId, { addMembers: 1 });
     const [invite] = await transaction
       .select()
       .from(invites)
-      .where(and(activeInvite(token), eq(invites.email, user.email)))
+      .where(
+        and(
+          eq(invites.householdId, householdId),
+          activeInvite(token),
+          eq(invites.email, user.email),
+        ),
+      )
       .for("update");
     if (!invite) throw new HouseholdError("inviteInvalid");
 
-    const { householdId } = invite;
     const [member] = await transaction
       .insert(householdMembers)
       .values({ householdId, userId: user.id, role: invite.role })
@@ -188,6 +202,7 @@ export async function updateMember(input: {
   const { householdId, actorId, memberId, role, ip } = input;
   return getDatabase().transaction(async (transaction) => {
     await lockMembership(transaction, householdId, actorId, ["owner"]);
+    await guardHouseholdWrite(transaction, householdId);
     const target = and(
       eq(householdMembers.householdId, householdId),
       eq(householdMembers.id, memberId),
@@ -240,6 +255,7 @@ export async function savePerson(input: {
   try {
     return await getDatabase().transaction(async (transaction) => {
       await lockMembership(transaction, householdId, actorId, writeRoles);
+      await guardHouseholdWrite(transaction, householdId);
       await transaction
         .select({ id: households.id })
         .from(households)

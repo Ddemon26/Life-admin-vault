@@ -84,6 +84,22 @@ jobs:
         env:
           PLAYWRIGHT_BASE_URL: http://127.0.0.1:3000
           TEST_INBOUND_SECRET: ci-only-inbound-webhook-secret-123456789
+      - name: Test hosted billing with fixture settings
+        env:
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:3000
+          TEST_BILLING_ENABLED: "true"
+        run: |
+          cat >> .env <<'EOF'
+          BILLING_ENABLED=true
+          STRIPE_SECRET_KEY=sk_test_fixture
+          STRIPE_WEBHOOK_SECRET=whsec_fixture
+          STRIPE_PRICE_PERSONAL_MONTHLY=price_personal_monthly
+          STRIPE_PRICE_PERSONAL_YEARLY=price_personal_yearly
+          STRIPE_PRICE_FAMILY_MONTHLY=price_family_monthly
+          STRIPE_PRICE_FAMILY_YEARLY=price_family_yearly
+          EOF
+          docker compose up --no-build --no-deps --force-recreate --wait --wait-timeout 120 app
+          npm run test:e2e -- billing.spec.ts
       - name: Container logs
         if: failure()
         run: docker compose logs --no-color

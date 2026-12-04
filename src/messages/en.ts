@@ -294,4 +294,40 @@ export const messages = {
       "This ZIP is missing data, is damaged, or was made in an unsupported format.",
     forbidden: "Only the household owner can manage vault archives.",
   },
+  billing: {
+    title: "Billing",
+    description: "Manage the subscription for this household.",
+    plan: "Current plan",
+    inviteOwner: "The household owner manages the subscription.",
+    status: "Subscription status",
+    billingReadOnly:
+      "This household is read-only until its subscription is active. The owner can still export the vault.",
+    storageLimit: "This upload would exceed the plan’s storage limit.",
+    memberLimit: "This household has reached its plan’s member limit.",
+    manageSubscription:
+      "Manage your existing subscription in the billing portal.",
+    checkoutPending:
+      "Stripe is confirming your checkout. Refresh this page to see the updated status.",
+    unavailable: "Billing is temporarily unavailable.",
+    interval: "Billing interval",
+    monthly: (price: number) => `$${price} per month`,
+    yearly: (price: number) => `$${price} per year`,
+    capacity: (members: number, storage: number) =>
+      `${members} ${members === 1 ? "member" : "members"} · ${storage} GB`,
+    trial: "Your first subscription includes a 14-day trial.",
+    checkout: "Continue to Stripe",
+    portal: "Open billing portal",
+    plans: { personal: "Personal", family: "Family" },
+    statuses: {
+      none: "No subscription",
+      trialing: "Trial active",
+      active: "Active",
+      past_due: "Past due",
+      canceled: "Canceled",
+      unpaid: "Payment due",
+      incomplete: "Payment pending",
+      incomplete_expired: "Checkout expired",
+      paused: "Paused",
+    },
+  },
 };

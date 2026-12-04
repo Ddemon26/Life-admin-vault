@@ -146,10 +146,13 @@ export function ReminderPreferencePanel({
 export function CalendarPanel({
   householdId,
   url,
+  canGenerate,
 }: {
   householdId: string;
   url: string | null;
+  canGenerate: boolean;
 }) {
+  if (!canGenerate && !url) return null;
   return (
     <section className="mt-7 space-y-3" aria-labelledby="calendar-heading">
       <h2 id="calendar-heading" className="text-xl font-semibold">
@@ -165,13 +168,15 @@ export function CalendarPanel({
             </label>
           )}
           <div className="flex flex-wrap gap-3">
-            <ActionForm
-              action={changeCalendarFeed}
-              label={url ? text.rotateCalendar : text.generateCalendar}
-            >
-              <input type="hidden" name="householdId" value={householdId} />
-              <input type="hidden" name="action" value="generate" />
-            </ActionForm>
+            {canGenerate && (
+              <ActionForm
+                action={changeCalendarFeed}
+                label={url ? text.rotateCalendar : text.generateCalendar}
+              >
+                <input type="hidden" name="householdId" value={householdId} />
+                <input type="hidden" name="action" value="generate" />
+              </ActionForm>
+            )}
             {url && (
               <ActionForm
                 action={changeCalendarFeed}

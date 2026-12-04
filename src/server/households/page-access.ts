@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { getSession } from "../auth/auth";
+import { mayWriteHousehold } from "../billing/entitlements";
 import { getHouseholdAccess } from "./access";
 
 export async function requireHousehold(householdId: string) {
@@ -9,5 +10,10 @@ export async function requireHousehold(householdId: string) {
   if (!z.uuid().safeParse(householdId).success) notFound();
   const household = await getHouseholdAccess(householdId, session.user.id);
   if (!household) notFound();
-  return { actor: { householdId, userId: session.user.id }, household };
+  const writable = await mayWriteHousehold(householdId);
+  return {
+    actor: { householdId, userId: session.user.id },
+    household,
+    writable,
+  };
 }

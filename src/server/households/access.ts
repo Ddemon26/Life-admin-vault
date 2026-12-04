@@ -1,4 +1,6 @@
 import { and, eq } from "drizzle-orm";
+import { lockBillingHousehold } from "../billing/entitlements";
+import { getRuntimeConfig } from "../config";
 import { getDatabase, type Transaction } from "../db/client";
 import { householdMembers, households } from "../db/schema";
 
@@ -30,6 +32,9 @@ export async function lockMembership(
   userId: string,
   roles: readonly Role[],
 ) {
+  // Hosted writes lock the household before they lock individual memberships.
+  if (getRuntimeConfig().BILLING_ENABLED)
+    await lockBillingHousehold(transaction, householdId);
   const [member] = await transaction
     .select({ role: householdMembers.role })
     .from(householdMembers)

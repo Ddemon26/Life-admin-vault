@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AiNotice } from "@/components/ai-notice";
 import { ArchiveSettings } from "@/components/archive-settings";
+import { BillingSettings } from "@/components/billing-settings";
 import { ForwardingSettings } from "@/components/forwarding-settings";
 import {
   CalendarPanel,
@@ -16,12 +17,13 @@ import { getReminderPreferences } from "@/server/reminders/schedule";
 
 export default async function Settings({
   params,
+  searchParams,
 }: PageProps<"/households/[householdId]/settings">) {
   const { householdId } = await params;
-  const { actor, household } = await requireHousehold(householdId);
+  const { actor, household, writable } = await requireHousehold(householdId);
   const config = getRuntimeConfig();
   const forwardingToken =
-    config.INBOUND_EMAIL_DOMAIN && household.role !== "viewer"
+    config.INBOUND_EMAIL_DOMAIN && writable && household.role !== "viewer"
       ? await getInboundToken(householdId, actor.userId)
       : null;
   const [token, preferences] = await Promise.all([
@@ -50,17 +52,26 @@ export default async function Settings({
         householdId={householdId}
         preferences={preferences}
       />
-      <CalendarPanel householdId={householdId} url={feed} />
+      <CalendarPanel
+        householdId={householdId}
+        url={feed}
+        canGenerate={writable}
+      />
       {household.role === "owner" && (
-        <ArchiveSettings householdId={householdId} />
+        <ArchiveSettings householdId={householdId} canImport={writable} />
       )}
       {forwardingToken && (
         <ForwardingSettings
           householdId={householdId}
           address={`${forwardingToken}@${config.INBOUND_EMAIL_DOMAIN}`}
-          canReplace={household.role === "owner"}
+          canReplace={household.role === "owner" && writable}
         />
       )}
+      <BillingSettings
+        householdId={householdId}
+        owner={household.role === "owner"}
+        checkoutComplete={(await searchParams).checkout === "complete"}
+      />
       <section
         className="mt-7 space-y-3"
         aria-labelledby="integrations-heading"

@@ -3,8 +3,11 @@ import { maxWebhookBytes } from "../../lib/inbound";
 
 export class WebhookTooLarge extends Error {}
 
-export async function readWebhookBody(request: Request) {
-  if (Number(request.headers.get("content-length")) > maxWebhookBytes)
+export async function readWebhookBody(
+  request: Request,
+  maxBytes = maxWebhookBytes,
+) {
+  if (Number(request.headers.get("content-length")) > maxBytes)
     throw new WebhookTooLarge();
   if (!request.body) return Buffer.alloc(0);
   const reader = request.body.getReader();
@@ -15,7 +18,7 @@ export async function readWebhookBody(request: Request) {
       const { value, done } = await reader.read();
       if (done) break;
       length += value.length;
-      if (length > maxWebhookBytes) {
+      if (length > maxBytes) {
         await reader.cancel();
         throw new WebhookTooLarge();
       }

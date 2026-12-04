@@ -24,7 +24,7 @@ AI extraction is optional. Set `AI_BASE_URL` to the OpenAI-compatible base URL, 
 
 Set `INBOUND_EMAIL_DOMAIN` and `INBOUND_WEBHOOK_SECRET` together to enable [email forwarding](inbound-email.md).
 
-The following settings are reserved for hosted billing.
+The following settings enable [hosted billing](hosted-billing.md).
 
 | Variable                                                                                                                     | Used for                                                 |
 | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |

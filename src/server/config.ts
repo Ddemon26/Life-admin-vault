@@ -22,6 +22,16 @@ const configSchema = z
       )
       .optional(),
     INBOUND_WEBHOOK_SECRET: z.string().min(32).optional(),
+    BILLING_ENABLED: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((value) => value === "true"),
+    STRIPE_SECRET_KEY: z.string().optional(),
+    STRIPE_WEBHOOK_SECRET: z.string().optional(),
+    STRIPE_PRICE_PERSONAL_MONTHLY: z.string().optional(),
+    STRIPE_PRICE_PERSONAL_YEARLY: z.string().optional(),
+    STRIPE_PRICE_FAMILY_MONTHLY: z.string().optional(),
+    STRIPE_PRICE_FAMILY_YEARLY: z.string().optional(),
     SIGNUPS_ENABLED: z
       .enum(["true", "false"])
       .default("true")
@@ -44,6 +54,34 @@ const configSchema = z
     ]),
   )
   .superRefine((config, context) => {
+    if (config.BILLING_ENABLED) {
+      const prices = [
+        "STRIPE_PRICE_PERSONAL_MONTHLY",
+        "STRIPE_PRICE_PERSONAL_YEARLY",
+        "STRIPE_PRICE_FAMILY_MONTHLY",
+        "STRIPE_PRICE_FAMILY_YEARLY",
+      ] as const;
+      const values = prices.map((name) => config[name]);
+      const required = [
+        ["STRIPE_SECRET_KEY", /^(?:sk|rk)_(?:test|live)_[a-z0-9_]+$/i],
+        ["STRIPE_WEBHOOK_SECRET", /^whsec_[a-z0-9_]+$/i],
+        ...prices.map((name) => [name, /^price_[a-z0-9_]+$/i] as const),
+      ] as const;
+      for (const [name, pattern] of required) {
+        if (!pattern.test(config[name] ?? ""))
+          context.addIssue({
+            code: "custom",
+            path: [name],
+            message: "Missing or invalid Stripe configuration",
+          });
+      }
+      if (values.every(Boolean) && new Set(values).size !== prices.length)
+        context.addIssue({
+          code: "custom",
+          path: ["STRIPE_PRICE_*"],
+          message: "Stripe prices must be distinct",
+        });
+    }
     if (
       Boolean(config.INBOUND_EMAIL_DOMAIN) !==
       Boolean(config.INBOUND_WEBHOOK_SECRET)

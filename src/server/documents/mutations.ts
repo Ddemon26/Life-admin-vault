@@ -6,6 +6,7 @@ import {
   type DocumentFields,
 } from "../../lib/documents";
 import { getDatabase, type Transaction } from "../db/client";
+import { guardHouseholdWrite } from "../billing/entitlements";
 import type { KeyDateField } from "../../lib/reminders";
 import {
   auditLog,
@@ -86,6 +87,13 @@ async function persistUploads(
   try {
     return await database.transaction(async (transaction) => {
       await lockMembership(transaction, householdId, userId, writeRoles);
+      await guardHouseholdWrite(transaction, householdId, {
+        addBytes: uploads.reduce(
+          (total, upload) =>
+            total + upload.pages.reduce((bytes, page) => bytes + page.size, 0),
+          0,
+        ),
+      });
       const [household] = await transaction
         .select({
           wrappedKey: households.wrappedDataKey,
@@ -178,6 +186,7 @@ export async function editDocument(
   const { householdId, userId } = change;
   return getDatabase().transaction(async (transaction) => {
     await lockMembership(transaction, householdId, userId, writeRoles);
+    await guardHouseholdWrite(transaction, householdId);
     if (fields.personId) {
       const [person] = await transaction
         .select({ id: people.id })
@@ -240,6 +249,7 @@ export async function updateDocumentReminders(
   const { householdId, userId } = change;
   return getDatabase().transaction(async (transaction) => {
     await lockMembership(transaction, householdId, userId, writeRoles);
+    await guardHouseholdWrite(transaction, householdId);
     const scope = documentWhere(householdId, documentId);
     const values =
       "dateField" in update ? { [update.dateField]: update.date } : update;
@@ -267,6 +277,7 @@ export async function changeDocumentState(
   const { householdId, userId } = change;
   await getDatabase().transaction(async (transaction) => {
     await lockMembership(transaction, householdId, userId, writeRoles);
+    await guardHouseholdWrite(transaction, householdId);
     const now = new Date();
     const update =
       action === "delete"

@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { and, asc, eq, gte, isNull } from "drizzle-orm";
 import { getDatabase } from "../db/client";
+import { guardHouseholdWrite } from "../billing/entitlements";
 import {
   calendarFeeds,
   documents,
@@ -45,6 +46,7 @@ export async function editCalendarFeed(
           ),
         );
     } else {
+      await guardHouseholdWrite(transaction, householdId);
       const secretToken = randomBytes(32).toString("base64url");
       await transaction
         .insert(calendarFeeds)

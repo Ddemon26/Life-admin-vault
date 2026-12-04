@@ -7,7 +7,13 @@ import { authorizeVaultImport } from "@/server/archives/actions";
 import { ActionForm } from "./action-form";
 import { Card, CardContent } from "./ui/card";
 
-export function ArchiveSettings({ householdId }: { householdId: string }) {
+export function ArchiveSettings({
+  householdId,
+  canImport,
+}: {
+  householdId: string;
+  canImport: boolean;
+}) {
   const router = useRouter();
   const text = messages.archives;
   const url = `/api/households/${householdId}/archive`;
@@ -38,6 +44,8 @@ export function ArchiveSettings({ householdId }: { householdId: string }) {
         router.refresh();
         return { message: text.imported(result.count) };
       }
+      if (result.code === "storageLimit" || result.code === "billingReadOnly")
+        return { error: messages.billing[result.code] };
       return {
         error:
           result.code === "invalidArchive" ||
@@ -65,21 +73,23 @@ export function ArchiveSettings({ householdId }: { householdId: string }) {
           <a href={url} className="secondary-button">
             {text.export}
           </a>
-          <div className="space-y-3 border-t pt-5">
-            <p className="text-muted-foreground">{text.importDescription}</p>
-            <ActionForm action={upload} label={text.import} secondary>
-              <label className="form-field">
-                {text.archive}
-                <input
-                  className="file-input"
-                  type="file"
-                  name="archive"
-                  accept=".zip"
-                  required
-                />
-              </label>
-            </ActionForm>
-          </div>
+          {canImport && (
+            <div className="space-y-3 border-t pt-5">
+              <p className="text-muted-foreground">{text.importDescription}</p>
+              <ActionForm action={upload} label={text.import} secondary>
+                <label className="form-field">
+                  {text.archive}
+                  <input
+                    className="file-input"
+                    type="file"
+                    name="archive"
+                    accept=".zip"
+                    required
+                  />
+                </label>
+              </ActionForm>
+            </div>
+          )}
         </CardContent>
       </Card>
     </section>
